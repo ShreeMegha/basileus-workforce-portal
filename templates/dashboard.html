@@ -51,6 +51,13 @@
         .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03); }
         .encash-alert { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 11px 16px; border-radius: 8px; font-size: 13px; }
         .flash-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 16px; border-radius: 8px; font-size: 13px; }
+        .flash-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; padding: 10px 16px; border-radius: 8px; font-size: 13px; }
+        .std-format-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; font-size: 12.5px; color: #334155; }
+        .std-cols { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+        .std-col-chip { background: #e0f2fe; color: #0369a1; font-weight: 600; font-size: 11.5px; padding: 3px 8px; border-radius: 5px; }
+        .emp-err-box { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 12px; border-radius: 6px; font-size: 12px; margin-top: 12px; max-height: 150px; overflow-y: auto; }
+        .emp-err-box ul { margin: 6px 0 0 18px; }
+        .phone-inline { display: flex; gap: 8px; }
 
         /* Home Section */
         .home-grid { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
@@ -302,6 +309,8 @@
         body.dark-mode .cal-cell { background-color: #1e293b; }
         body.dark-mode .cal-cell.weekend { background-color: #172033; }
         body.dark-mode .sync-link:hover { background-color: #334155; }
+        body.dark-mode .std-format-box { background-color: #0f172a; border-color: #334155; color: #cbd5e1; }
+        body.dark-mode .std-col-chip { background-color: #1e3a8a; color: #bae6fd; }
 
         @media (max-width: 960px) {
             .home-grid, .leave-cards, .modal-body, .timeline-grid, .dept-cards-grid, .att-row-card { grid-template-columns: 1fr; }
@@ -425,7 +434,7 @@
             {% with messages = get_flashed_messages(with_categories=true) %}
               {% if messages %}
                 {% for category, message in messages %}
-                  <div class="flash-err">{{ message }}</div>
+                  <div class="{% if category == 'success' %}flash-ok{% else %}flash-err{% endif %}">{{ message }}</div>
                 {% endfor %}
               {% endif %}
             {% endwith %}
@@ -1056,13 +1065,18 @@
             <div id="teamSection" class="section">
                 <div id="teamDeptPane" style="display:flex; flex-direction:column; gap:14px;">
                     <div class="dept-filter-bar">
-                        <div style="display:flex; gap:10px;">
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                             <select class="filter-select" style="margin-bottom:0;"><option>Product Engineering</option></select>
                             <select class="filter-select" style="margin-bottom:0;"><option>Chennai</option></select>
                         </div>
-                        <div style="text-align:right;">
-                            <strong style="font-size:15px;">{{ total_dept_members }}</strong>
-                            <div style="font-size:11.5px; color:#6b7280;">Members</div>
+                        <div style="display:flex; align-items:center; gap:14px;">
+                            {% if role == 'Supervisor' %}
+                            <button type="button" class="btn-blue" onclick="openEmployeeModal()">+ Add / Bulk Upload Employees</button>
+                            {% endif %}
+                            <div style="text-align:right;">
+                                <strong style="font-size:15px;">{{ total_dept_members }}</strong>
+                                <div style="font-size:11.5px; color:#6b7280;">Members</div>
+                            </div>
                         </div>
                     </div>
 
@@ -1112,7 +1126,13 @@
                     </div>
 
                     <div class="card">
-                        <div class="card-head"><h3>Complete Employee Directory ({{ all_employees | length }})</h3><span class="badge-amber">Select Employees for Your Team</span></div>
+                        <div class="card-head">
+                            <h3>Complete Employee Directory ({{ all_employees | length }})</h3>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span class="badge-amber">Select Employees for Your Team</span>
+                                <button type="button" class="btn-blue" onclick="openEmployeeModal()">+ Add / Bulk Upload Employees</button>
+                            </div>
+                        </div>
                         <table class="data-table">
                             <thead><tr><th>Employee</th><th>Email</th><th>Reporting To</th><th>Live Status</th><th>Team Control</th></tr></thead>
                             <tbody>
@@ -1425,6 +1445,98 @@
             </form>
         </div>
     </div>
+
+    <!-- Add Single Employee / Bulk Upload Employees Modal (Supervisor Only) -->
+    <div class="modal-overlay" id="employeeModal">
+        <div class="modal-box" style="max-width:780px;">
+            <div class="modal-head"><h3>Add Single Employee / Bulk Upload Employees</h3><button class="modal-close" onclick="closeEmployeeModal()">&times;</button></div>
+            <div style="padding:20px 22px; background:#fff; overflow-y:auto;">
+                <div class="hol-mode-tabs">
+                    <button type="button" class="hol-mode-btn active" id="btnEmpManual" onclick="switchEmpMode('manual')">+ Add Single Employee</button>
+                    <button type="button" class="hol-mode-btn" id="btnEmpBulk" onclick="switchEmpMode('bulk')">Bulk Upload (Excel / CSV)</button>
+                </div>
+
+                <!-- Tab 1: Add Single Employee Directly -->
+                <div id="empManualPane">
+                    <form action="{{ url_for('add_employee_manual') }}" method="POST">
+                        <div class="f-row"><label>First Name <span style="color:#ef4444;">*</span></label><input type="text" name="first_name" class="f-input" placeholder="e.g. Arun" required></div>
+                        <div class="f-row"><label>Last Name <span style="color:#ef4444;">*</span></label><input type="text" name="last_name" class="f-input" placeholder="e.g. Kumar" required></div>
+                        <div class="f-row">
+                            <label>Mobile Number <span style="color:#ef4444;">*</span></label>
+                            <div class="phone-inline">
+                                <select name="country_code" class="f-input" style="max-width:110px;">
+                                    <option value="+91" selected>🇮🇳 +91</option>
+                                    <option value="+1">🇺🇸 +1</option>
+                                    <option value="+44">🇬🇧 +44</option>
+                                    <option value="+971">🇦🇪 +971</option>
+                                    <option value="+65">🇸🇬 +65</option>
+                                </select>
+                                <input type="tel" name="mobile" class="f-input" placeholder="10-digit mobile number" pattern="[0-9]{7,15}" title="Enter 7 to 15 digits" required>
+                            </div>
+                        </div>
+                        <div class="f-row"><label>Email Address <span style="color:#ef4444;">*</span></label><input type="email" name="email" class="f-input" placeholder="employee@basileustech.com" required></div>
+                        <div class="f-row"><label>Login Password <span style="color:#ef4444;">*</span></label><input type="text" name="password" class="f-input" placeholder="Minimum 6 characters (share with employee)" minlength="6" required></div>
+                        <div class="f-row"><label>Department <span style="color:#ef4444;">*</span></label><input type="text" name="department" class="f-input" value="Product Engineering" required></div>
+                        <div class="f-row"><label>Designation <span style="color:#ef4444;">*</span></label><input type="text" name="designation" class="f-input" placeholder="e.g. Software Engineer" required></div>
+                        <div class="f-row">
+                            <label>Team Assignment</label>
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                                <input type="checkbox" name="assign_to_me" checked>
+                                <span>Assign directly to My Team (Employee can log in immediately)</span>
+                            </label>
+                        </div>
+                        <div style="margin-left:142px; margin-top:8px; display:flex; gap:10px;">
+                            <button type="submit" class="btn-blue">Add Employee &amp; Enable Login</button>
+                            <button type="button" class="btn-cancel" onclick="closeEmployeeModal()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tab 2: Bulk Upload Excel / CSV (Strict Standard Format Only) -->
+                <div id="empBulkPane" style="display:none;">
+                    <div class="std-format-box">
+                        <strong>Standard Upload Format Required (.csv or .xlsx):</strong>
+                        <p style="margin-top:4px;">Files are accepted <strong>only</strong> if the first row contains these exact 7 columns in order, with valid details in every row:</p>
+                        <div class="std-cols">
+                            <span class="std-col-chip">First Name</span>
+                            <span class="std-col-chip">Last Name</span>
+                            <span class="std-col-chip">Mobile</span>
+                            <span class="std-col-chip">Email</span>
+                            <span class="std-col-chip">Password</span>
+                            <span class="std-col-chip">Department</span>
+                            <span class="std-col-chip">Designation</span>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <a href="{{ url_for('download_employee_template', fmt='csv') }}" class="btn-top">⬇ Download Standard CSV Template</a>
+                            <a href="{{ url_for('download_employee_template', fmt='xlsx') }}" class="btn-top excel">⬇ Download Standard Excel Template</a>
+                        </div>
+                    </div>
+
+                    <input type="file" id="employeeFileInput" accept=".csv,.xlsx" class="f-input" onchange="previewEmployeeFile(this)">
+                    <div id="empUploadError" class="emp-err-box"></div>
+
+                    <div id="empPreviewWrap" style="margin-top:14px; display:none; max-height:220px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:6px;">
+                        <table class="data-table" style="margin-top:0;">
+                            <thead>
+                                <tr><th>Name</th><th>Mobile</th><th>Email</th><th>Department</th><th>Designation</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="empPreviewBody"></tbody>
+                        </table>
+                    </div>
+
+                    <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; cursor:pointer;">
+                        <input type="checkbox" id="empAssignToMe" checked>
+                        <span>Assign all uploaded employees directly to My Team</span>
+                    </label>
+
+                    <div style="margin-top:16px; display:flex; gap:10px;">
+                        <button type="button" class="btn-blue" id="saveEmployeesBtn" onclick="saveUploadedEmployees()" disabled>Create Employee Accounts</button>
+                        <button type="button" class="btn-cancel" onclick="closeEmployeeModal()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     {% endif %}
 
     <script>
@@ -1506,7 +1618,12 @@
             document.getElementById("orgSubbar").style.display = page === "org" ? "flex" : "none";
         }
         const h = window.location.hash.replace("#", "");
-        if (["leave", "attendance", "team", "org", "holidays", "profile"].includes(h)) switchPage(h);
+        if (h === "team-space") {
+            switchPage("team");
+            switchTeamSub("space");
+        } else if (["leave", "attendance", "team", "org", "holidays", "profile"].includes(h)) {
+            switchPage(h);
+        }
 
         function switchLeaveSub(sub) {
             document.getElementById("leaveSummaryPane").style.display = sub === "summary" ? "flex" : "none";
@@ -1753,6 +1870,94 @@
             const data = await res.json();
             if (data.status === "ok") { alert(`Saved ${data.inserted} holiday(s)!`); window.location.hash = "#leave"; window.location.reload(); }
             else { alert(data.error || "Save failed"); }
+        }
+
+        let parsedEmployees = [];
+        function openEmployeeModal() {
+            switchEmpMode("manual");
+            const fileEl = document.getElementById("employeeFileInput");
+            if (fileEl) fileEl.value = "";
+            parsedEmployees = [];
+            const errBox = document.getElementById("empUploadError");
+            if (errBox) { errBox.style.display = "none"; errBox.innerHTML = ""; }
+            const prevWrap = document.getElementById("empPreviewWrap");
+            if (prevWrap) prevWrap.style.display = "none";
+            const saveBtn = document.getElementById("saveEmployeesBtn");
+            if (saveBtn) saveBtn.disabled = true;
+            document.getElementById("employeeModal").classList.add("open");
+        }
+        function closeEmployeeModal() { document.getElementById("employeeModal").classList.remove("open"); }
+        function switchEmpMode(mode) {
+            document.getElementById("empManualPane").style.display = mode === "manual" ? "block" : "none";
+            document.getElementById("empBulkPane").style.display = mode === "bulk" ? "block" : "none";
+            document.getElementById("btnEmpManual").classList.toggle("active", mode === "manual");
+            document.getElementById("btnEmpBulk").classList.toggle("active", mode === "bulk");
+        }
+        async function previewEmployeeFile(input) {
+            const file = input.files[0];
+            const errBox = document.getElementById("empUploadError");
+            const prevWrap = document.getElementById("empPreviewWrap");
+            const prevBody = document.getElementById("empPreviewBody");
+            const saveBtn = document.getElementById("saveEmployeesBtn");
+
+            parsedEmployees = [];
+            errBox.style.display = "none";
+            errBox.innerHTML = "";
+            prevWrap.style.display = "none";
+            saveBtn.disabled = true;
+            if (!file) return;
+
+            const fd = new FormData();
+            fd.append("file", file);
+            const res = await fetch("/preview_employees", { method: "POST", body: fd });
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                let errHtml = `<strong>${data.error || "Invalid file format."}</strong>`;
+                if (data.validation_errors && data.validation_errors.length > 0) {
+                    errHtml += "<ul>" + data.validation_errors.map(e => `<li>${e}</li>`).join("") + "</ul>";
+                }
+                errBox.innerHTML = errHtml;
+                errBox.style.display = "block";
+                return;
+            }
+
+            parsedEmployees = data.employees || [];
+            prevBody.innerHTML = parsedEmployees.map(e => `
+                <tr>
+                    <td><strong>${e.first_name} ${e.last_name}</strong></td>
+                    <td>${e.mobile}</td>
+                    <td>${e.email}</td>
+                    <td>${e.department}</td>
+                    <td>${e.designation}</td>
+                    <td style="color:#16a34a; font-weight:600;">Valid ✓</td>
+                </tr>
+            `).join("");
+            prevWrap.style.display = "block";
+            saveBtn.disabled = parsedEmployees.length === 0;
+        }
+        async function saveUploadedEmployees() {
+            if (parsedEmployees.length === 0) return;
+            const saveBtn = document.getElementById("saveEmployeesBtn");
+            saveBtn.disabled = true;
+            const assignToMe = document.getElementById("empAssignToMe").checked;
+
+            const res = await fetch("/upload_employees", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ employees: parsedEmployees, assign_to_me: assignToMe })
+            });
+            const data = await res.json();
+            if (data.status === "ok") {
+                alert(`Successfully created ${data.inserted} employee account(s)! They can now log in and use the portal.`);
+                window.location.hash = "#team-space";
+                window.location.reload();
+            } else {
+                saveBtn.disabled = false;
+                const errBox = document.getElementById("empUploadError");
+                errBox.innerHTML = `<strong>${data.error || "Upload failed."}</strong>`;
+                errBox.style.display = "block";
+            }
         }
 
         let activeCheckInTime = null, timerInterval = null, isCheckedIn = false;

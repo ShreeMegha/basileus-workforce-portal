@@ -3,6 +3,13 @@ import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, date, timedelta, time
 import calendar
+import os
+import re
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 import base64
 import csv
 import io
@@ -11,17 +18,94 @@ from email.message import EmailMessage
 from openpyxl import Workbook, load_workbook
 
 app = Flask(__name__)
-app.secret_key = "basileus_technologies_secret_key"
+app.secret_key = os.getenv("SECRET_KEY", "basileus_technologies_secret_key")
 
 DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "12345",
-    "database": "zoho_auth_db"
+    "host": os.getenv("DB_HOST", "localhost"),
+    "user": os.getenv("DB_USER", "root"),
+    "password": os.getenv("DB_PASSWORD", "12345"),
+    "database": os.getenv("DB_NAME", "zoho_auth_db")
 }
 
-SMTP_EMAIL = "your_company_email@gmail.com"
-SMTP_APP_PASSWORD = "your_16_char_app_password"
+SMTP_EMAIL = os.getenv("SMTP_EMAIL", "your_company_email@gmail.com")
+SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "your_16_char_app_password")
+
+STANDARD_EMPLOYEE_HEADERS = [
+    "First Name", "Last Name", "Mobile", "Email", "Password", "Department", "Designation"
+]
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+def normalize_mobile(raw_val):
+    s = str(raw_val or "").strip().replace(" ", "").replace("-", "")
+    if s.endswith(".0"):
+        s = s[:-2]
+    if not s:
+        return ""
+    if s.startswith("+"):
+        digits = s[1:]
+        return s if (digits.isdigit() and 8 <= len(digits) <= 15) else ""
+    if s.isdigit() and 7 <= len(s) <= 15:
+        return f"+91{s}" if len(s) == 10 else f"+{s}"
+    return ""
+
+def validate_employee_records(raw_rows, existing_emails, existing_mobiles):
+    valid_employees = []
+    errors = []
+    seen_emails = set()
+    seen_mobiles = set()
+
+    for row_num, rec in raw_rows:
+        fname = str(rec.get("first_name") or "").strip()
+        lname = str(rec.get("last_name") or "").strip()
+        raw_mob = str(rec.get("mobile") or "").strip()
+        mobile = normalize_mobile(raw_mob)
+        email = str(rec.get("email") or "").strip().lower()
+        password = str(rec.get("password") or "").strip()
+        dept = str(rec.get("department") or "").strip()
+        desig = str(rec.get("designation") or "").strip()
+
+        row_errs = []
+        if not fname:
+            row_errs.append("First Name is required")
+        if not lname:
+            row_errs.append("Last Name is required")
+        if not mobile:
+            row_errs.append(f"Invalid Mobile '{raw_mob}' (enter 10 digits or +CountryCodeNumber)")
+        if not email or not EMAIL_REGEX.match(email):
+            row_errs.append(f"Invalid Email '{email}'")
+        if len(password) < 6:
+            row_errs.append("Password must be at least 6 characters")
+        if not dept:
+            row_errs.append("Department is required")
+        if not desig:
+            row_errs.append("Designation is required")
+
+        if email and email in existing_emails:
+            row_errs.append(f"Email '{email}' already exists in portal")
+        elif email and email in seen_emails:
+            row_errs.append(f"Duplicate Email '{email}' inside file")
+
+        if mobile and mobile in existing_mobiles:
+            row_errs.append(f"Mobile '{mobile}' already exists in portal")
+        elif mobile and mobile in seen_mobiles:
+            row_errs.append(f"Duplicate Mobile '{mobile}' inside file")
+
+        if row_errs:
+            errors.append(f"Row {row_num}: " + "; ".join(row_errs))
+        else:
+            seen_emails.add(email)
+            seen_mobiles.add(mobile)
+            valid_employees.append({
+                "first_name": fname,
+                "last_name": lname,
+                "mobile": mobile,
+                "email": email,
+                "password": password,
+                "department": dept,
+                "designation": desig
+            })
+
+    return valid_employees, errors
 
 def get_db_connection():
     return mysql.connector.connect(**DB_CONFIG)
@@ -965,6 +1049,232 @@ def remove_employee(emp_id):
     cursor.close()
     conn.close()
     return redirect(url_for("dashboard") + "#team")
+
+# 5E. SUPERVISOR ADD SINGLE EMPLOYEE & BULK EMPLOYEE UPLOAD (STRICT STANDARD FORMAT)
+@app.route("/download_employee_template/<fmt>")
+def download_employee_template(fmt):
+    if "user_id" not in session or session.get("user_role") != "Supervisor":
+        return "Access Denied", 403
+    sample_row = [
+        "Arun", "Kumar", "+919876543210", "arun.kumar@basileustech.com",
+        "Welcome@123", "Product Engineering", "Software Engineer"
+    ]
+    if fmt == "csv":
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(STANDARD_EMPLOYEE_HEADERS)
+        w.writerow(sample_row)
+        out.seek(0)
+        return Response(
+            out.getvalue(),
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=Basileus_Employee_Upload_Template.csv"}
+        )
+    elif fmt == "xlsx":
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Employees"
+        ws.append(STANDARD_EMPLOYEE_HEADERS)
+        ws.append(sample_row)
+        bio = io.BytesIO()
+        wb.save(bio)
+        bio.seek(0)
+        return Response(
+            bio.getvalue(),
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=Basileus_Employee_Upload_Template.xlsx"}
+        )
+    return "Invalid format", 400
+
+@app.route("/add_employee_manual", methods=["POST"])
+def add_employee_manual():
+    if "user_id" not in session or session.get("user_role") != "Supervisor":
+        return "Access Denied: Supervisors only.", 403
+
+    first_name = request.form.get("first_name", "").strip()
+    last_name = request.form.get("last_name", "").strip()
+    country_code = request.form.get("country_code", "+91").strip()
+    raw_mobile = request.form.get("mobile", "").strip()
+    mobile = normalize_mobile(f"{country_code}{raw_mobile}" if not raw_mobile.startswith("+") else raw_mobile)
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "").strip()
+    department = request.form.get("department", "").strip()
+    designation = request.form.get("designation", "").strip()
+    assign_to_me = request.form.get("assign_to_me") == "on"
+
+    if not all([first_name, last_name, mobile, email, password, department, designation]):
+        flash("All fields (First Name, Last Name, Mobile, Email, Password, Department, Designation) are required.", "error")
+        return redirect(url_for("dashboard") + "#team-space")
+
+    if not EMAIL_REGEX.match(email):
+        flash("Please enter a valid Email address.", "error")
+        return redirect(url_for("dashboard") + "#team-space")
+
+    if len(password) < 6:
+        flash("Password must be at least 6 characters long.", "error")
+        return redirect(url_for("dashboard") + "#team-space")
+
+    hashed_pw = generate_password_hash(password)
+    sup_id = session["user_id"] if assign_to_me else None
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """INSERT INTO users
+               (first_name, last_name, mobile, email, password_hash, role, department, designation, supervisor_id)
+               VALUES (%s, %s, %s, %s, %s, 'Employee', %s, %s, %s)""",
+            (first_name, last_name, mobile, email, hashed_pw, department, designation, sup_id)
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+        flash(f"Employee '{first_name} {last_name}' ({email}) added successfully! They can now sign in to the portal.", "success")
+    except mysql.connector.IntegrityError:
+        flash("An account with this Email or Mobile number already exists.", "error")
+    except Exception as e:
+        flash(f"Failed to add employee: {e}", "error")
+
+    return redirect(url_for("dashboard") + "#team-space")
+
+@app.route("/preview_employees", methods=["POST"])
+def preview_employees():
+    if "user_id" not in session or session.get("user_role") != "Supervisor":
+        return jsonify({"error": "Supervisors only"}), 403
+
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return jsonify({"error": "No file selected."}), 400
+
+    filename = file.filename.lower()
+    raw_rows = []
+    header_row = []
+
+    try:
+        if filename.endswith(".csv"):
+            stream = io.StringIO(file.stream.read().decode("utf-8-sig"))
+            reader = csv.reader(stream)
+            header_row = next(reader, None) or []
+            while header_row and not str(header_row[-1]).strip():
+                header_row.pop()
+            expected_norm = [h.lower() for h in STANDARD_EMPLOYEE_HEADERS]
+            actual_norm = [str(h or "").strip().lower() for h in header_row]
+            if actual_norm != expected_norm:
+                return jsonify({
+                    "error": f"Invalid CSV format! Expected exact columns: {', '.join(STANDARD_EMPLOYEE_HEADERS)}. Found: {', '.join([str(h) for h in header_row]) or 'None'}."
+                }), 400
+            for idx, r in enumerate(reader, start=2):
+                if not r or all(not str(c or "").strip() for c in r):
+                    continue
+                padded = list(r) + [""] * max(0, 7 - len(r))
+                raw_rows.append((idx, {
+                    "first_name": padded[0], "last_name": padded[1], "mobile": padded[2],
+                    "email": padded[3], "password": padded[4], "department": padded[5], "designation": padded[6]
+                }))
+        elif filename.endswith(".xlsx"):
+            wb = load_workbook(file.stream, data_only=True)
+            ws = wb.active
+            all_rows = list(ws.iter_rows(values_only=True))
+            if not all_rows:
+                return jsonify({"error": "Excel file is empty."}), 400
+            header_row = [str(c or "").strip() for c in all_rows[0]]
+            while header_row and not header_row[-1]:
+                header_row.pop()
+            expected_norm = [h.lower() for h in STANDARD_EMPLOYEE_HEADERS]
+            actual_norm = [h.lower() for h in header_row]
+            if actual_norm != expected_norm:
+                return jsonify({
+                    "error": f"Invalid Excel format! Expected exact columns: {', '.join(STANDARD_EMPLOYEE_HEADERS)}. Found: {', '.join(header_row) or 'None'}."
+                }), 400
+            for idx, r in enumerate(all_rows[1:], start=2):
+                if not r or all(c is None or str(c).strip() == "" for c in r):
+                    continue
+                padded = list(r) + [""] * max(0, 7 - len(r))
+                raw_rows.append((idx, {
+                    "first_name": padded[0], "last_name": padded[1], "mobile": padded[2],
+                    "email": padded[3], "password": padded[4], "department": padded[5], "designation": padded[6]
+                }))
+        else:
+            return jsonify({"error": "Only .csv or .xlsx files are accepted."}), 400
+    except Exception as e:
+        return jsonify({"error": f"Unable to read file: {e}"}), 400
+
+    if not raw_rows:
+        return jsonify({"error": "No employee rows found in the uploaded file."}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT email, mobile FROM users")
+    existing_users = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    existing_emails = {str(u["email"]).strip().lower() for u in existing_users if u.get("email")}
+    existing_mobiles = {str(u["mobile"]).strip() for u in existing_users if u.get("mobile")}
+
+    valid_employees, errors = validate_employee_records(raw_rows, existing_emails, existing_mobiles)
+
+    if errors:
+        return jsonify({
+            "error": "File contains invalid or duplicate employee records. Please fix the rows below and re-upload.",
+            "validation_errors": errors,
+            "employees": []
+        }), 400
+
+    return jsonify({"employees": valid_employees, "count": len(valid_employees)})
+
+@app.route("/upload_employees", methods=["POST"])
+def upload_employees():
+    if "user_id" not in session or session.get("user_role") != "Supervisor":
+        return jsonify({"error": "Supervisors only"}), 403
+
+    payload = request.get_json() or {}
+    employees = payload.get("employees", [])
+    assign_to_me = bool(payload.get("assign_to_me", True))
+
+    if not employees:
+        return jsonify({"error": "No valid employee records to upload."}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT email, mobile FROM users")
+    existing_users = cursor.fetchall()
+    existing_emails = {str(u["email"]).strip().lower() for u in existing_users if u.get("email")}
+    existing_mobiles = {str(u["mobile"]).strip() for u in existing_users if u.get("mobile")}
+
+    raw_rows = [(idx + 2, emp) for idx, emp in enumerate(employees)]
+    valid_employees, errors = validate_employee_records(raw_rows, existing_emails, existing_mobiles)
+
+    if errors:
+        cursor.close()
+        conn.close()
+        return jsonify({"error": "Validation failed. " + errors[0], "validation_errors": errors}), 400
+
+    sup_id = session["user_id"] if assign_to_me else None
+    inserted = 0
+    try:
+        for emp in valid_employees:
+            hashed_pw = generate_password_hash(emp["password"])
+            cursor.execute(
+                """INSERT INTO users
+                   (first_name, last_name, mobile, email, password_hash, role, department, designation, supervisor_id)
+                   VALUES (%s, %s, %s, %s, %s, 'Employee', %s, %s, %s)""",
+                (
+                    emp["first_name"], emp["last_name"], emp["mobile"], emp["email"],
+                    hashed_pw, emp["department"], emp["designation"], sup_id
+                )
+            )
+            inserted += 1
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        cursor.close()
+        conn.close()
+        return jsonify({"error": f"Database error while saving employees: {e}"}), 500
+
+    cursor.close()
+    conn.close()
+    return jsonify({"status": "ok", "inserted": inserted})
 
 # 6. SUPERVISOR HOLIDAY MANAGEMENT (Manual Sudden Holiday + Bulk CSV/Excel Upload + Upcoming Edit/Delete)
 @app.route("/add_holiday_manual", methods=["POST"])
