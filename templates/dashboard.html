@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basileus Technologies - Workforce Portal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: #f3f5f8; color: #1f2937; display: flex; min-height: 100vh; }
+
+        /* Left Navy Icon Sidebar */
+        .sidebar { width: 76px; background-color: #1c274c; color: #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 4px; flex-shrink: 0; }
+        .side-top { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+        .brand-mark { width: 42px; height: 42px; background: #0b1120; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+        .side-item { width: 66px; padding: 9px 4px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 10.5px; color: #cbd5e1; text-decoration: none; text-align: center; }
+        .side-item:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .side-item.active { background: #1d8cf8; color: #fff; font-weight: 600; }
+        .side-icon { font-size: 17px; }
+
+        /* Main Wrapper */
+        .main { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
+        .topbar { background-color: #243b6b; color: #fff; height: 50px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .top-nav { display: flex; align-items: center; gap: 22px; height: 100%; }
+        .top-link { font-size: 13.5px; color: rgba(255, 255, 255, 0.8); cursor: pointer; height: 100%; display: flex; align-items: center; border-bottom: 3px solid transparent; }
+        .top-link.active { color: #fff; font-weight: 600; border-bottom-color: #60a5fa; }
+        .top-right { display: flex; align-items: center; gap: 10px; }
+        .btn-top { background: #1d8cf8; color: #fff; text-decoration: none; padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; }
+        .btn-top.excel { background: #16a34a; }
+        .theme-btn { background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+        .theme-btn:hover { background: rgba(255, 255, 255, 0.24); }
+        .plus-btn { width: 28px; height: 28px; background: #1d8cf8; color: #fff; border: none; border-radius: 5px; font-size: 18px; line-height: 1; cursor: pointer; }
+        .avatar-wrap { position: relative; cursor: pointer; display: flex; align-items: center; }
+        .avatar-sm { width: 32px; height: 32px; background: #1d8cf8; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.4); }
+        .avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Status Dots */
+        .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .dot-active { background-color: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, 0.7); }
+        .dot-away { background-color: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.55); }
+
+        /* Sub-Navigation Bars */
+        .subbar { background: #fff; padding: 0 24px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; overflow-x: auto; }
+        .subbar-tabs { display: flex; align-items: center; gap: 24px; }
+        .subtab { padding: 13px 2px; font-size: 13.5px; color: #4b5563; cursor: pointer; border-bottom: 2.5px solid transparent; font-weight: 500; white-space: nowrap; }
+        .subtab:hover { color: #111827; }
+        .subtab.active { color: #111827; border-bottom-color: #1d8cf8; font-weight: 600; }
+
+        .content { padding: 18px 24px; display: flex; flex-direction: column; gap: 16px; }
+        .section { display: none; flex-direction: column; gap: 16px; }
+        .section.active { display: flex; }
+        .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03); }
+        .encash-alert { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 11px 16px; border-radius: 8px; font-size: 13px; }
+        .flash-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 16px; border-radius: 8px; font-size: 13px; }
+
+        /* Home Section */
+        .home-grid { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
+        .left-stack { display: flex; flex-direction: column; gap: 16px; }
+        .profile-card { text-align: center; }
+        .avatar-lg-wrap { position: relative; width: 76px; height: 76px; margin: 0 auto 12px; cursor: pointer; }
+        .avatar-lg { width: 76px; height: 76px; background: #1d8cf8; color: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; overflow: hidden; }
+        .avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+        .edit-badge { position: absolute; bottom: -4px; right: -4px; background: #fff; border: 1px solid #d1d5db; color: #374151; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+        .profile-card h3 { font-size: 15px; color: #111827; margin-bottom: 3px; }
+        .profile-card .p-role { font-size: 12.5px; color: #6b7280; margin-bottom: 12px; }
+        .status-text { font-size: 12.5px; color: #ef4444; font-weight: 600; margin-bottom: 8px; }
+        .status-text.in { color: #16a34a; }
+        .timer-row { display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 14px; }
+        .t-box { background: #f3f4f6; border: 1px solid #e5e7eb; padding: 7px 10px; border-radius: 6px; font-size: 17px; font-weight: 700; color: #111827; min-width: 42px; }
+        .btn-checkin { width: 100%; padding: 9px; border-radius: 6px; border: 1.5px solid #16a34a; background: #fff; color: #16a34a; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+        .btn-checkin:hover { background: #16a34a; color: #fff; }
+        .btn-checkin.checked-in { border-color: #ef4444; color: #ef4444; }
+        .btn-checkin.checked-in:hover { background: #ef4444; color: #fff; }
+
+        .reporting-card h4 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b7280; margin-bottom: 12px; }
+        .sup-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .sup-row:last-child { margin-bottom: 0; }
+        .sup-info strong { font-size: 13px; color: #111827; display: flex; align-items: center; gap: 6px; }
+        .sup-info span { font-size: 11px; color: #6b7280; display: block; margin-top: 2px; }
+        .sup-active-txt { color: #16a34a; font-size: 11px; font-weight: 600; }
+        .sup-away-txt { color: #ef4444; font-size: 11px; font-weight: 600; }
+
+        .right-stack { display: flex; flex-direction: column; gap: 16px; }
+
+        /* Dynamic Greeting Card & Sun Phases */
+        .greeting-card { display: flex; align-items: center; justify-content: space-between; overflow: hidden; position: relative; min-height: 82px; transition: background 0.6s ease; }
+        .greeting-card.phase-morning { background: linear-gradient(90deg, #ffffff 65%, #fef3c7 88%, #fde68a 100%); }
+        .greeting-card.phase-noon { background: linear-gradient(90deg, #ffffff 62%, #ffedd5 85%, #fed7aa 100%); }
+        .greeting-card.phase-evening { background: linear-gradient(90deg, #ffffff 65%, #f1f5f9 85%, #e2e8f0 100%); }
+
+        .greeting-left { display: flex; align-items: center; gap: 16px; z-index: 2; }
+        .bt-badge { background: #0b1120; padding: 7px 12px; border-radius: 8px; display: flex; flex-direction: column; line-height: 1.1; }
+        .bt-badge strong { color: #1d9bf0; font-size: 13px; letter-spacing: 1px; }
+        .bt-badge span { color: #cbd5e1; font-size: 7px; letter-spacing: 2px; border-top: 1px solid #c5a059; padding-top: 2px; margin-top: 2px; }
+
+        .sun-circle { width: 62px; height: 62px; border-radius: 50%; flex-shrink: 0; transition: all 0.6s ease; }
+        .sun-circle.sun-morning { background: radial-gradient(circle at 35% 35%, #fef08a 0%, #facc15 50%, #fb923c 100%); box-shadow: 0 0 26px rgba(250, 204, 21, 0.85); opacity: 0.95; transform: translateY(14px); }
+        .sun-circle.sun-noon { background: radial-gradient(circle at 35% 35%, #fffbeb 0%, #fde047 35%, #f59e0b 85%, #ea580c 100%); box-shadow: 0 0 38px rgba(245, 158, 11, 0.95); opacity: 1; transform: translateY(0px) scale(1.08); }
+        .sun-circle.sun-evening { background: radial-gradient(circle at 40% 40%, #fed7aa 0%, #c2410c 75%, #7c2d12 100%); box-shadow: 0 0 10px rgba(194, 65, 12, 0.35); opacity: 0.45; transform: translateY(34px) scale(0.92); }
+
+        .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .badge-green { background: #dcfce7; color: #15803d; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 12px; }
+        .badge-amber { background: #fef3c7; color: #b45309; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 12px; }
+        .approval-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+        .app-actions { display: flex; gap: 8px; }
+        .btn-approve { background: #16a34a; color: #fff; border: none; padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-reject { background: #dc2626; color: #fff; border: none; padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-cancel-sm { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .btn-cancel-sm:hover { background: #dc2626; color: #fff; }
+        .btn-avail-rh { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; padding: 3px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .btn-avail-rh:hover { background: #f59e0b; color: #fff; }
+
+        .reminder-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .rem-left { display: flex; align-items: center; gap: 12px; }
+        .icon-sq { width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+        .ic-peach { background: #ffedd5; color: #ea580c; }
+        .ic-blue { background: #e0f2fe; color: #0284c7; }
+        .ic-teal { background: #ccfbf1; color: #0d9488; }
+
+        /* Compact Work Schedule */
+        .schedule-body { margin-left: 50px; }
+        .shift-strip { background: #f4f5f7; border-left: 2.5px solid #6b7280; border-radius: 4px; padding: 6px 12px; margin: 12px 0 0; width: 88%; line-height: 1.35; }
+        .shift-strip strong { font-size: 12px; font-weight: 600; color: #1f2937; display: block; }
+        .shift-strip span { font-size: 11px; color: #6b7280; }
+        .timeline-grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid #e5e7eb; margin-top: 18px; padding-top: 10px; gap: 8px; width: 88%; }
+        .tl-col { position: relative; }
+        .tl-col::before { content: ""; position: absolute; top: -18px; left: 3px; height: 15px; border-left: 1px dashed #d1d5db; }
+        .tl-dot { width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; position: absolute; top: -13px; left: 0.5px; }
+        .tl-col.today .tl-dot { background: #1d8cf8; }
+        .tl-date { font-size: 12px; color: #374151; margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+        .today-pill { background: #1d8cf8; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+        .tl-status { font-size: 11.5px; font-weight: 500; }
+        .st-Weekend { color: #d97706; } .st-Present { color: #16a34a; } .st-Today { color: #1d8cf8; } .st-Scheduled { color: #6b7280; } .st-Absent { color: #ef4444; }
+        .tl-hrs { font-size: 11.5px; color: #111827; font-weight: 600; margin-top: 2px; }
+
+        .holiday-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .hol-box { border: 1px solid #bae6fd; background: #f8fafc; border-radius: 6px; padding: 9px 14px; min-width: 185px; }
+        .hol-box.rh { border-color: #fde68a; background: #fffbeb; }
+        .hol-box strong { font-size: 13px; color: #111827; display: block; }
+        .hol-box span { font-size: 11.5px; color: #6b7280; display: block; }
+        .hol-box .hol-tag-rh { font-size: 10.5px; font-weight: 600; color: #b45309; margin-top: 2px; }
+        .hol-box .hol-tag-ch { font-size: 10.5px; font-weight: 600; color: #0284c7; margin-top: 2px; }
+
+        /* Attendance Module */
+        .att-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .att-shift-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+        .att-row-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 18px; display: grid; grid-template-columns: 70px 115px 1fr 90px 95px; align-items: center; gap: 12px; }
+        .att-bar-wrap { position: relative; height: 22px; display: flex; align-items: center; }
+        .att-line { width: 100%; height: 2px; background: #e5e7eb; position: relative; }
+        .att-line.green { background: #4ade80; }
+        .att-line.amber { background: #f59e0b; }
+        .att-line.cyan { background: #06b6d4; }
+        .att-line.yellow { background: #fde68a; }
+        .att-pill-mid { position: absolute; left: 50%; transform: translateX(-50%); background: #fff; border: 1px solid #e5e7eb; padding: 2px 10px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: #4b5563; }
+        .att-late { font-size: 11px; color: #ea580c; font-weight: 600; }
+        .att-summary-footer { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 12.5px; }
+        .att-sum-item { border-left: 3px solid #1d8cf8; padding-left: 10px; }
+        .att-sum-item strong { display: block; color: #111827; font-size: 13.5px; }
+
+        /* Team Department Cards */
+        .dept-filter-bar { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+        .dept-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .dept-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; }
+        .dept-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: #111827; }
+        .dept-count { background: #f3f4f6; color: #4b5563; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; }
+        .dept-member { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #f3f4f6; font-size: 12.5px; }
+        .st-in { color: #16a34a; font-weight: 600; }
+        .st-leave { color: #d97706; font-weight: 600; }
+        .st-yet { color: #ef4444; font-weight: 600; }
+
+        .tag-pill { background: #f3f4f6; color: #374151; padding: 4px 10px; border-radius: 4px; font-size: 12px; display: inline-block; }
+        .tag-pill.rh { background: #fef3c7; color: #92400e; font-weight: 600; }
+        .tag-pill.ch { background: #e0f2fe; color: #075985; font-weight: 600; }
+
+        /* Leave Tracker */
+        .leave-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .date-range-pill { background: #fff; border: 1px solid #e5e7eb; padding: 5px 12px; border-radius: 6px; font-size: 12.5px; color: #374151; display: flex; align-items: center; gap: 10px; }
+        .year-arrow { text-decoration: none; color: #374151; font-weight: 700; padding: 0 5px; }
+        .year-arrow:hover { color: #1d8cf8; }
+        .leave-actions { display: flex; align-items: center; gap: 8px; position: relative; }
+        .view-toggle { display: flex; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+        .vt-btn { background: transparent; border: none; color: #6b7280; padding: 6px 10px; cursor: pointer; font-size: 14px; }
+        .vt-btn.active { background: #eff6ff; color: #1d8cf8; font-weight: 700; }
+        .btn-blue { background: #1d8cf8; color: #fff; border: none; padding: 7px 15px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .btn-blue:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-amber { background: #f59e0b; color: #fff; border: none; padding: 7px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .dots-btn { background: #fff; border: 1px solid #d1d5db; color: #374151; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+        .sync-menu { display: none; position: absolute; right: 0; top: 38px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px; z-index: 50; min-width: 165px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+        .sync-menu.open { display: block; }
+        .sync-link { display: flex; align-items: center; gap: 8px; color: #1f2937; text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+
+        .leave-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+        .l-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px 16px; text-align: center; }
+        .l-card h4 { font-size: 13px; color: #111827; margin-bottom: 14px; font-weight: 600; }
+        .l-icon { width: 44px; height: 44px; border-radius: 10px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; letter-spacing: 0.5px; }
+        .ic-annual { background: #ecfccb; color: #4d7c0f; }
+        .ic-encash { background: #e0f2fe; color: #0369a1; }
+        .ic-mat { background: #fce7f3; color: #be185d; }
+        .ic-opt { background: #fef3c7; color: #b45309; }
+        .ic-pat { background: #fee2e2; color: #b91c1c; }
+        .l-stat { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; margin-top: 7px; color: #4b5563; }
+        .l-stat strong.avail { color: #16a34a; }
+        .info-dot { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #9ca3af; color: #6b7280; font-size: 10px; font-weight: 700; margin-left: 5px; cursor: pointer; }
+
+        .filter-select { background: #fff; color: #1f2937; border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 12px; font-size: 13px; margin-bottom: 10px; outline: none; }
+        .leave-row { display: grid; grid-template-columns: 240px 1fr 240px; align-items: center; padding: 12px 6px; border-top: 1px solid #f3f4f6; font-size: 13px; }
+        .st-approved { color: #16a34a; font-weight: 600; }
+        .st-pending { color: #d97706; font-weight: 600; }
+        .st-rejected { color: #ef4444; font-weight: 600; }
+
+        /* Calendar Grid */
+        .cal-header { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 14px; }
+        .cal-nav-btn { background: #fff; color: #374151; border: 1px solid #d1d5db; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid #e5e7eb; border-left: 1px solid #e5e7eb; }
+        .cal-day-head { background: #f9fafb; padding: 9px 10px; font-size: 12px; font-weight: 600; color: #4b5563; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+        .cal-cell { min-height: 92px; padding: 8px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; background: #fff; }
+        .cal-cell.weekend { background: #fefce8; }
+        .cal-num { font-size: 12px; color: #374151; margin-bottom: 6px; display: inline-block; }
+        .cal-num.today { background: #1d8cf8; color: #fff; padding: 2px 7px; border-radius: 5px; font-weight: 700; }
+        .cal-pill { font-size: 11px; padding: 3px 7px; border-radius: 4px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cal-pill.present { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .cal-pill.leave { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .cal-pill.holiday { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .cal-pill.restricted { background: #f3e8ff; color: #6b21a8; border: 1px dashed #c084fc; }
+
+        /* Tables */
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .data-table th, .data-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+        .data-table th { background: #f8fafc; color: #6b7280; font-size: 12px; font-weight: 600; }
+        .member-cell { display: flex; align-items: center; gap: 10px; }
+        .att-in { color: #16a34a; font-weight: 600; }
+        .att-none { color: #ef4444; font-weight: 600; }
+
+        /* Modals */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: #f3f5f8; width: 94%; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+        .modal-head { background: #fff; padding: 14px 22px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { font-size: 22px; cursor: pointer; border: none; background: none; color: #6b7280; }
+        .modal-body { padding: 20px 22px; display: grid; grid-template-columns: 1.85fr 1fr; gap: 18px; overflow-y: auto; }
+        .form-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px; }
+        .f-row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 13px; color: #374151; }
+        .f-input { width: 100%; padding: 8px 10px; background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; outline: none; }
+        .date-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .day-breakdown { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0 0 14px 142px; overflow: hidden; display: none; }
+        .day-breakdown-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; font-size: 12.5px; }
+        .day-total-bar { background: #e5e7eb; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: #111827; }
+        .balance-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; font-size: 13px; margin-bottom: 12px; }
+        .b-line { display: flex; justify-content: space-between; margin: 7px 0; color: #374151; }
+        .modal-foot { background: #fff; padding: 12px 22px; border-top: 1px solid #e5e7eb; display: flex; gap: 10px; }
+        .btn-cancel { background: #fff; color: #374151; border: 1px solid #d1d5db; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .hol-mode-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; }
+        .hol-mode-btn { padding: 6px 14px; border-radius: 6px; border: 1px solid #d1d5db; background: #f8fafc; color: #374151; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .hol-mode-btn.active { background: #1d8cf8; color: #fff; border-color: #1d8cf8; }
+
+        /* ==================== DARK MODE THEME ==================== */
+        body.dark-mode { background-color: #0b1120; color: #e2e8f0; }
+        body.dark-mode .sidebar { background-color: #070d19; border-right: 1px solid #1e293b; }
+        body.dark-mode .topbar { background-color: #0f172a; border-bottom: 1px solid #1e293b; }
+        body.dark-mode .subbar { background-color: #111827; border-bottom-color: #1e293b; }
+        body.dark-mode .subtab { color: #94a3b8; }
+        body.dark-mode .subtab:hover, body.dark-mode .subtab.active { color: #f8fafc; }
+
+        body.dark-mode .card, body.dark-mode .l-card, body.dark-mode .dept-card,
+        body.dark-mode .dept-filter-bar, body.dark-mode .att-shift-card, body.dark-mode .att-row-card,
+        body.dark-mode .att-summary-footer, body.dark-mode .form-card, body.dark-mode .balance-box,
+        body.dark-mode .modal-head, body.dark-mode .modal-foot, body.dark-mode .sync-menu {
+            background-color: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important;
+        }
+        body.dark-mode .modal-box { background-color: #0f172a; }
+        body.dark-mode .modal-box div[style*="background:#fff"] { background-color: #1e293b !important; color: #e2e8f0 !important; }
+        body.dark-mode .greeting-card.phase-morning { background: linear-gradient(90deg, #1e293b 65%, #422006 100%) !important; }
+        body.dark-mode .greeting-card.phase-noon { background: linear-gradient(90deg, #1e293b 62%, #431407 100%) !important; }
+        body.dark-mode .greeting-card.phase-evening { background: linear-gradient(90deg, #1e293b 65%, #0f172a 100%) !important; }
+
+        body.dark-mode h2, body.dark-mode h3, body.dark-mode h4, body.dark-mode strong,
+        body.dark-mode .profile-card h3, body.dark-mode .l-card h4, body.dark-mode .dept-card-head,
+        body.dark-mode .sup-info strong, body.dark-mode .hol-box strong, body.dark-mode .tl-hrs,
+        body.dark-mode .att-sum-item strong, body.dark-mode #liveSystemClock { color: #f8fafc !important; }
+
+        body.dark-mode .p-role, body.dark-mode .l-stat, body.dark-mode .tl-date,
+        body.dark-mode .f-row, body.dark-mode .b-line, body.dark-mode .cal-num,
+        body.dark-mode .sync-link, body.dark-mode .year-arrow { color: #cbd5e1 !important; }
+
+        body.dark-mode .t-box, body.dark-mode .shift-strip, body.dark-mode .approval-item,
+        body.dark-mode .hol-box, body.dark-mode .tag-pill, body.dark-mode .dept-count,
+        body.dark-mode .day-breakdown, body.dark-mode .att-pill-mid {
+            background-color: #0f172a !important; border-color: #334155 !important; color: #e2e8f0 !important;
+        }
+        body.dark-mode .day-total-bar { background-color: #334155; color: #f8fafc; }
+        body.dark-mode .f-input, body.dark-mode .filter-select, body.dark-mode .date-range-pill,
+        body.dark-mode .view-toggle, body.dark-mode .dots-btn, body.dark-mode .cal-nav-btn,
+        body.dark-mode .btn-cancel, body.dark-mode .hol-mode-btn { background-color: #0f172a !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+        body.dark-mode .hol-mode-btn.active { background-color: #1d8cf8 !important; border-color: #1d8cf8 !important; color: #fff !important; }
+        body.dark-mode .vt-btn { color: #94a3b8; }
+        body.dark-mode .vt-btn.active { background-color: #1d4ed8; color: #fff; }
+        body.dark-mode .btn-checkin { background-color: transparent; }
+        body.dark-mode .data-table th { background-color: #0f172a; color: #94a3b8; border-bottom-color: #334155; }
+        body.dark-mode .data-table td, body.dark-mode .leave-row, body.dark-mode .dept-member { border-color: #334155; }
+        body.dark-mode .timeline-grid { border-top-color: #334155; }
+        body.dark-mode .cal-grid, body.dark-mode .cal-day-head, body.dark-mode .cal-cell { border-color: #334155; }
+        body.dark-mode .cal-day-head { background-color: #0f172a; color: #94a3b8; }
+        body.dark-mode .cal-cell { background-color: #1e293b; }
+        body.dark-mode .cal-cell.weekend { background-color: #172033; }
+        body.dark-mode .sync-link:hover { background-color: #334155; }
+
+        @media (max-width: 960px) {
+            .home-grid, .leave-cards, .modal-body, .timeline-grid, .dept-cards-grid, .att-row-card { grid-template-columns: 1fr; }
+            .schedule-body { margin-left: 0; }
+            .shift-strip, .timeline-grid { width: 100%; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body
+    data-prev-secs="{{ prev_secs }}"
+    data-active-checkin="{{ active_checkin }}"
+    data-leave-cards='{{ leave_cards | tojson }}'
+    data-cal-events='{{ calendar_events | tojson }}'
+    data-att-cal-events='{{ att_calendar_events | tojson }}'
+    data-blocked-reg-dates='{{ blocked_reg_dates | tojson }}'
+    data-selected-year="{{ selected_year }}"
+    data-current-year="{{ current_year }}"
+    data-today-iso="{{ today_iso }}"
+    data-month-end-iso="{{ month_end_iso }}"
+    data-on-leave-today="{{ 'true' if is_on_leave_today else 'false' }}">
+
+    <input type="file" id="photoFileInput" accept="image/*" style="display:none;" onchange="uploadProfilePhoto(this)">
+
+    <aside class="sidebar">
+        <div class="side-top">
+            <div class="brand-mark" title="Basileus Technologies">
+                <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+                    <circle cx="18" cy="18" r="15" stroke="#1d9bf0" stroke-width="2.2" stroke-dasharray="4 3"/>
+                    <path d="M10 14C14 10 22 10 26 14M9 19C14 15 22 15 27 19M11 24C15 21 21 21 25 24" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <a class="side-item active" id="navHome" onclick="switchPage('home')"><span class="side-icon">🏠</span><span>Home</span></a>
+            <a class="side-item" id="navLeave" onclick="switchPage('leave')"><span class="side-icon">☂</span><span>Leave Tracker</span></a>
+            <a class="side-item" id="navAttendance" onclick="switchPage('attendance')"><span class="side-icon">📅</span><span>Attendance</span></a>
+            <a class="side-item" id="navTeam" onclick="switchPage('team')"><span class="side-icon">👥</span><span>Team</span></a>
+            <a class="side-item" id="navOrg" onclick="switchPage('org')"><span class="side-icon">🏢</span><span>Organization</span></a>
+            <a class="side-item" id="navProfile" onclick="switchPage('profile')"><span class="side-icon">👤</span><span>Profile</span></a>
+        </div>
+        <a href="{{ url_for('logout') }}" class="side-item" title="Sign Out"><span class="side-icon">🚪</span><span>Sign Out</span></a>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="top-nav">
+                <span class="top-link active" id="topHome" onclick="switchPage('home')">My Space</span>
+                <span class="top-link" id="topTeam" onclick="switchPage('team')">Team</span>
+                <span class="top-link" id="topOrg" onclick="switchPage('org')">Organization</span>
+                <span class="top-link" id="topHolidays" onclick="switchPage('holidays')">Holidays</span>
+            </div>
+            <div class="top-right">
+                {% if role == 'Supervisor' %}
+                <a href="{{ url_for('export_csv') }}" class="btn-top">⬇ Attendance CSV</a>
+                <a href="{{ url_for('export_excel') }}" class="btn-top excel">⬇ Attendance Excel</a>
+                {% endif %}
+                <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Switch Light / Dark Mode">🌙 Dark</button>
+                <button class="plus-btn" onclick="openLeaveModal()" title="Apply Leave">+</button>
+                <div class="avatar-wrap" onclick="switchPage('profile')" title="View Profile">
+                    <div class="avatar-sm" id="topAvatar">
+                        {% if profile_photo %}<img src="{{ profile_photo }}" alt="P">{% else %}{{ initials }}{% endif %}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Home Subbar -->
+        <div class="subbar" id="homeSubbar">
+            <div class="subbar-tabs">
+                <div class="subtab active" id="tabActivities" onclick="switchPage('home')">Activities</div>
+                <div class="subtab">Feeds</div>
+                <div class="subtab" id="tabProfile" onclick="switchPage('profile')">Profile</div>
+                <div class="subtab" onclick="switchPage('home')">Approvals</div>
+                <div class="subtab" onclick="switchPage('leave')">Leave</div>
+                <div class="subtab" onclick="switchPage('attendance')">Attendance</div>
+                <div class="subtab">Files</div>
+                <div class="subtab">Goals</div>
+                <div class="subtab">Feedback</div>
+                <div class="subtab">Related Data</div>
+            </div>
+        </div>
+
+        <!-- Leave Tracker Subbar -->
+        <div class="subbar" id="leaveSubbar" style="display:none;">
+            <div class="subbar-tabs">
+                <div class="subtab active" id="subSummary" onclick="switchLeaveSub('summary')">Leave Summary</div>
+                <div class="subtab" id="subRequests" onclick="switchLeaveSub('requests')">Leave Requests</div>
+                <div class="subtab">Leave Grant</div>
+            </div>
+        </div>
+
+        <!-- Attendance Subbar -->
+        <div class="subbar" id="attendanceSubbar" style="display:none;">
+            <div class="subbar-tabs">
+                <div class="subtab active" id="subAttSummary" onclick="switchAttSub('summary')">Attendance Summary</div>
+                <div class="subtab" id="subAttReg" onclick="switchAttSub('regularization')">Regularization</div>
+            </div>
+        </div>
+
+        <!-- Team Subbar -->
+        <div class="subbar" id="teamSubbar" style="display:none;">
+            <div class="subbar-tabs">
+                <div class="subtab active" id="subTeamDept" onclick="switchTeamSub('dept')">Department</div>
+                <div class="subtab" id="subTeamSpace" onclick="switchTeamSub('space')">Team Space</div>
+            </div>
+        </div>
+
+        <!-- Organization Subbar -->
+        <div class="subbar" id="orgSubbar" style="display:none;">
+            <div class="subbar-tabs">
+                <div class="subtab">Announcements</div>
+                <div class="subtab">Policies</div>
+                <div class="subtab">Employee Tree</div>
+                <div class="subtab active" id="subOrgTree" onclick="switchOrgSub('tree')">Department Tree</div>
+                <div class="subtab">Department Directory</div>
+                <div class="subtab" id="subOrgBday" onclick="switchOrgSub('bday')">Birthday Folks</div>
+                <div class="subtab">New Hires</div>
+            </div>
+        </div>
+
+        <main class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="flash-err">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            {% if encashment_alert %}
+            <div class="encash-alert">
+                📧 <strong>Encashment Limit Reached ({{ encash_avail }} days):</strong> An automatic email notification has been sent to <strong>{{ email }}</strong>.
+            </div>
+            {% endif %}
+
+            <!-- ==================== 1. HOME ==================== -->
+            <div id="homeSection" class="section active">
+                <div class="home-grid">
+                    <div class="left-stack">
+                        <div class="card profile-card">
+                            <div class="avatar-lg-wrap" onclick="document.getElementById('photoFileInput').click()" title="Click to upload photo (&lt; 50 KB)">
+                                <div class="avatar-lg" id="mainAvatar">
+                                    {% if profile_photo %}<img src="{{ profile_photo }}" alt="Profile">{% else %}{{ initials }}{% endif %}
+                                </div>
+                                <span class="edit-badge">✎</span>
+                            </div>
+                            <h3>{{ name }}</h3>
+                            <p class="p-role">{{ role }} • Basileus Technologies</p>
+                            {% if is_on_leave_today %}
+                                <div class="status-text in" style="color:#d97706;">{{ today_off_label }}</div>
+                            {% else %}
+                                <div class="status-text" id="statusLabel">Yet to check-in</div>
+                                <div class="timer-row">
+                                    <div class="t-box" id="hrs">00</div>:
+                                    <div class="t-box" id="mins">00</div>:
+                                    <div class="t-box" id="secs">00</div>
+                                </div>
+                                <button class="btn-checkin" id="checkBtn" onclick="toggleCheckIn()">Check-in</button>
+                            {% endif %}
+                        </div>
+
+                        {% if role == 'Supervisor' %}
+                        <div class="card reporting-card">
+                            <h4>Department Members ({{ my_team | length }})</h4>
+                            {% if my_team %}
+                                {% for m in my_team %}
+                                <div class="sup-row">
+                                    <div class="avatar-sm" style="border:none; width:34px; height:34px; flex-shrink:0;">
+                                        {% if m.photo %}<img src="{{ m.photo }}" alt="M">{% else %}{{ m.initials }}{% endif %}
+                                    </div>
+                                    <div class="sup-info">
+                                        <strong>
+                                            <span class="status-dot {% if m.is_active %}dot-active{% else %}dot-away{% endif %}"></span>
+                                            {{ m.name }}
+                                        </strong>
+                                        <span>{{ m.designation }}</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p style="font-size:12px; color:#6b7280;">No employees assigned yet. Add them from Team → Team Space.</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if role == 'Employee' %}
+                        <div class="card reporting-card">
+                            <h4>Reporting To</h4>
+                            {% if reporting_supervisor %}
+                            <div class="sup-row">
+                                <div class="avatar-sm" style="border:none; width:38px; height:38px; flex-shrink:0;">
+                                    {% if reporting_supervisor.photo %}<img src="{{ reporting_supervisor.photo }}" alt="S">{% else %}{{ reporting_supervisor.initials }}{% endif %}
+                                </div>
+                                <div class="sup-info">
+                                    <strong>
+                                        <span class="status-dot {% if reporting_supervisor.is_active %}dot-active{% else %}dot-away{% endif %}"></span>
+                                        {{ reporting_supervisor.name }}
+                                    </strong>
+                                    <span>{{ reporting_supervisor.designation }}</span>
+                                    <div class="{% if reporting_supervisor.is_active %}sup-active-txt{% else %}sup-away-txt{% endif %}">
+                                        {% if reporting_supervisor.is_active %}Active{% else %}Away{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <p style="font-size:12.5px; color:#6b7280;">No supervisor assigned yet.</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="card reporting-card">
+                            <h4>Department Members ({{ peer_team_members | length }})</h4>
+                            {% if peer_team_members %}
+                                {% for p in peer_team_members %}
+                                <div class="sup-row">
+                                    <div class="avatar-sm" style="border:none; width:34px; height:34px; flex-shrink:0;">
+                                        {% if p.photo %}<img src="{{ p.photo }}" alt="P">{% else %}{{ p.initials }}{% endif %}
+                                    </div>
+                                    <div class="sup-info">
+                                        <strong>
+                                            <span class="status-dot {% if p.is_active %}dot-active{% else %}dot-away{% endif %}"></span>
+                                            {{ p.name }}{% if p.is_self %} (You){% endif %}
+                                        </strong>
+                                        <span>{{ p.designation }}</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p style="font-size:12px; color:#6b7280;">No department members under your supervisor yet.</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="right-stack">
+                        <div class="card greeting-card phase-morning" id="greetingCard">
+                            <div class="greeting-left">
+                                <div class="bt-badge"><strong>BASILEUS</strong><span>TECHNOLOGIES</span></div>
+                                <div>
+                                    <h2><span id="dynamicGreeting">Good Morning</span> {{ name }}</h2>
+                                    <p>Have a productive day!</p>
+                                </div>
+                            </div>
+                            <div class="sun-circle sun-morning" id="sunCircle"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Approval Queue</h3>
+                                {% if role in ('Supervisor', 'Manager') and (pending_approvals or pending_regularizations) %}
+                                <span class="badge-amber">{{ (pending_approvals | length) + (pending_regularizations | length) }} Pending</span>
+                                {% else %}
+                                <span class="badge-green">All Caught Up</span>
+                                {% endif %}
+                            </div>
+                            {% if role in ('Supervisor', 'Manager') and (pending_approvals or pending_regularizations) %}
+                                {% for req in pending_approvals %}
+                                <div class="approval-item">
+                                    <div>
+                                        <h4>Leave: {{ req.emp_name }} • {{ req.leave_type }} ({{ req.days }})</h4>
+                                        <p>{{ req.dates }} | {{ req.reason }}</p>
+                                    </div>
+                                    <div class="app-actions">
+                                        <form action="{{ url_for('leave_action', leave_id=req.id, action='Approved') }}" method="POST"><button type="submit" class="btn-approve">Approve</button></form>
+                                        <form action="{{ url_for('leave_action', leave_id=req.id, action='Rejected') }}" method="POST"><button type="submit" class="btn-reject">Reject</button></form>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% for reg in pending_regularizations %}
+                                <div class="approval-item">
+                                    <div>
+                                        <h4>Regularization: {{ reg.first_name }} {{ reg.last_name }} • {{ reg.work_date }}</h4>
+                                        <p>{{ reg.check_in }} - {{ reg.check_out }} ({{ reg.total_hours }} Hrs) | Sup: <strong>{{ reg.supervisor_status }}</strong> • Mgr: <strong>{{ reg.manager_status }}</strong></p>
+                                    </div>
+                                    <div class="app-actions">
+                                        {% if role == 'Supervisor' and reg.supervisor_status == 'Pending' %}
+                                        <form action="{{ url_for('regularization_action', reg_id=reg.id, level='supervisor', action='Approved') }}" method="POST"><button type="submit" class="btn-approve">Approve</button></form>
+                                        <form action="{{ url_for('regularization_action', reg_id=reg.id, level='supervisor', action='Rejected') }}" method="POST"><button type="submit" class="btn-reject">Reject</button></form>
+                                        {% endif %}
+                                        {% if role == 'Manager' and reg.manager_status == 'Pending' %}
+                                        <form action="{{ url_for('regularization_action', reg_id=reg.id, level='manager', action='Approved') }}" method="POST"><button type="submit" class="btn-approve">Approve</button></form>
+                                        <form action="{{ url_for('regularization_action', reg_id=reg.id, level='manager', action='Rejected') }}" method="POST"><button type="submit" class="btn-reject">Reject</button></form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p style="font-size:13px; color:#6b7280;">No pending leave or regularization requests.</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="card reminder-card">
+                            <div class="rem-left">
+                                <div class="icon-sq ic-peach">📅</div>
+                                <div>
+                                    <strong style="font-size:14px;">Check-in reminder</strong>
+                                    <p style="font-size:12.5px; color:#6b7280;">
+                                        {% if is_on_leave_today %}{{ today_off_label }}{% else %}Your shift has already started{% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            <div style="font-size:13px;"><strong>General Shift</strong><br><span style="color:#6b7280;">9:00 AM - 6:00 PM</span></div>
+                            <div style="display:flex; align-items:center; gap:14px;">
+                                <div style="text-align:right;">
+                                    <div id="liveSystemClock" style="font-size:15px; font-weight:700; color:#111827; font-variant-numeric:tabular-nums;">--:--:-- --</div>
+                                    <div style="font-size:11px; color:#6b7280;">System Time</div>
+                                </div>
+                                {% if is_on_leave_today %}
+                                    <span class="badge-green">{{ today_off_label }}</span>
+                                {% else %}
+                                    <button class="btn-checkin" id="reminderCheckBtn" style="width:auto; padding:7px 18px;" onclick="toggleCheckIn()">Check-in</button>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="rem-left">
+                                <div class="icon-sq ic-blue">🕒</div>
+                                <div><strong style="font-size:14px;">Work Schedule</strong><p style="font-size:12px; color:#6b7280;">{{ week_range }}</p></div>
+                            </div>
+                            <div class="schedule-body">
+                                <div class="shift-strip"><strong>General Shift</strong><span>9:00 AM - 6:00 PM</span></div>
+                                <div class="timeline-grid">
+                                    {% for d in week_days %}
+                                    <div class="tl-col {% if d.is_today %}today{% endif %}">
+                                        <div class="tl-dot"></div>
+                                        <div class="tl-date">
+                                            <span>{{ d.day_short }}</span>
+                                            {% if d.is_today %}<span class="today-pill">{{ d.day_num }}</span>
+                                            {% else %}<strong>{{ d.day_num }}</strong>{% endif %}
+                                        </div>
+                                        <div class="tl-status st-{{ d.status }}">{{ d.status }}</div>
+                                        {% if d.hrs and not d.is_off_day %}<div class="tl-hrs">{{ d.hrs }}</div>{% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="rem-left">
+                                <div class="icon-sq ic-teal">☂</div>
+                                <div><strong style="font-size:14.5px;">Upcoming Holidays — {{ selected_year }} ({{ upcoming_holidays | length }})</strong></div>
+                            </div>
+                            <div class="holiday-grid">
+                                {% for h in upcoming_holidays %}
+                                <div class="hol-box {% if h.is_restricted %}rh{% endif %}">
+                                    <strong>{{ h.name }}</strong>
+                                    <span>{{ h.date_display }}</span>
+                                    <span class="{% if h.is_restricted %}hol-tag-rh{% else %}hol-tag-ch{% endif %}">
+                                        {{ h.type }}{% if h.is_restricted %} (Optional){% else %} (Office Closed){% endif %}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 2. ATTENDANCE MODULE ==================== -->
+            <div id="attendanceSection" class="section">
+                <div id="attSummaryPane" style="display:flex; flex-direction:column; gap:14px;">
+                    <div class="att-top-bar">
+                        <div class="date-range-pill">
+                            <a href="{{ url_for('dashboard', year=selected_year, week_offset=week_offset - 1) }}#attendance" class="year-arrow" title="Previous Week">◀</a>
+                            <span>📅 {{ week_range }}</span>
+                            <a href="{{ url_for('dashboard', year=selected_year, week_offset=week_offset + 1) }}#attendance" class="year-arrow" title="Next Week">▶</a>
+                        </div>
+                        <div class="leave-actions">
+                            <div class="view-toggle">
+                                <button class="vt-btn active" id="btnAttTimeline" onclick="toggleAttView('timeline')" title="Timeline View">☰</button>
+                                <button class="vt-btn" id="btnAttTable" onclick="toggleAttView('table')" title="Tabular View">▦</button>
+                                <button class="vt-btn" id="btnAttCal" onclick="toggleAttView('calendar')" title="Calendar View">📅</button>
+                            </div>
+                            <button class="btn-blue" onclick="openRegModal()">Regularization</button>
+                        </div>
+                    </div>
+
+                    <div class="att-shift-card">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1;">
+                            <strong style="font-size:13px;">General Shift [ 9:00 AM - 6:00 PM ]</strong>
+                            <input type="text" class="f-input" style="max-width:260px; padding:6px 10px;" placeholder="Add notes for check in">
+                        </div>
+                        {% if is_on_leave_today %}
+                            <span class="badge-green">{{ today_off_label }}</span>
+                        {% else %}
+                            <button class="btn-checkin" id="attCheckBtn" style="width:auto; padding:7px 18px;" onclick="toggleCheckIn()">Check-in</button>
+                        {% endif %}
+                    </div>
+
+                    <div id="attTimelineView" style="display:flex; flex-direction:column; gap:10px;">
+                        {% for d in week_days %}
+                        <div class="att-row-card">
+                            <div>
+                                <div style="font-size:12px; color:#6b7280;">{% if d.is_today %}Today{% else %}{{ d.day_short }}{% endif %}</div>
+                                <strong class="{% if d.is_today %}today-pill{% endif %}" style="font-size:13px;">{{ d.day_num }}</strong>
+                            </div>
+                            <div>
+                                {% if not d.is_off_day %}
+                                    <div style="font-size:12.5px; font-weight:600;">{{ d.first_in if d.first_in != '-' else '' }}</div>
+                                    {% if d.late_by %}<div class="att-late">{{ d.late_by }}</div>{% endif %}
+                                {% endif %}
+                            </div>
+                            <div class="att-bar-wrap">
+                                {% if d.status == 'Weekend' %}
+                                    <div class="att-line yellow"></div><span class="att-pill-mid">Weekend</span>
+                                {% elif d.is_company_holiday %}
+                                    <div class="att-line cyan"></div><span class="att-pill-mid">Company Holiday</span>
+                                {% elif d.is_leave %}
+                                    <div class="att-line amber"></div><span class="att-pill-mid">{{ d.status }}</span>
+                                {% elif d.status == 'Present' %}
+                                    <div class="att-line green"></div>
+                                {% else %}
+                                    <div class="att-line"></div>
+                                {% endif %}
+                            </div>
+                            <div style="font-size:12.5px; font-weight:600; text-align:right;">
+                                {% if not d.is_off_day %}{{ d.last_out if d.last_out != '-' else '' }}{% endif %}
+                            </div>
+                            <div style="text-align:right;">
+                                <strong style="font-size:13px;">{{ '00:00' if d.is_off_day else d.hrs_worked }}</strong>
+                                <div style="font-size:11px; color:#6b7280;">Hrs worked</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div id="attTableView" class="card" style="display:none;">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Date</th><th>First In</th><th>Last Out</th><th>Total Hours</th><th>Payable Hours</th><th>Status</th><th>Shift(s)</th><th>Action</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for d in week_days %}
+                                <tr>
+                                    <td>{{ d.date_full }}</td>
+                                    <td>{{ '-' if d.is_off_day else d.first_in }}</td>
+                                    <td>{{ '-' if d.is_off_day else d.last_out }}</td>
+                                    <td>{{ '-' if (d.is_off_day or d.hrs_worked == '00:00') else d.hrs_worked }}</td>
+                                    <td>{{ d.payable }}</td>
+                                    <td class="st-{{ d.status }}">{{ d.status }}</td>
+                                    <td>General Shift</td>
+                                    <td>
+                                        {% if not d.is_off_day %}
+                                        <button type="button" class="btn-top" style="padding:3px 8px; font-size:11px;" data-date="{{ d.raw_date }}" onclick="openRegModal(this.dataset.date)">✎</button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="attCalView" class="card" style="display:none;">
+                        <div class="cal-header">
+                            <button class="cal-nav-btn" onclick="changeAttMonth(-1)">◀</button>
+                            <strong id="attCalMonthLabel" style="font-size:15px;">Dec {{ selected_year }}</strong>
+                            <button class="cal-nav-btn" onclick="changeAttMonth(1)">▶</button>
+                        </div>
+                        <div class="cal-grid" id="attCalGrid"></div>
+                    </div>
+
+                    <div class="att-summary-footer">
+                        <div style="display:flex; gap:24px; flex-wrap:wrap;">
+                            <div class="att-sum-item"><span>Payable Days</span><strong>{{ att_summary.payable_days }} Days</strong></div>
+                            <div class="att-sum-item" style="border-color:#16a34a;"><span>Present</span><strong>{{ att_summary.present }} Days</strong></div>
+                            <div class="att-sum-item" style="border-color:#8b5cf6;"><span>On Duty</span><strong>{{ att_summary.on_duty }} Day</strong></div>
+                            <div class="att-sum-item" style="border-color:#f59e0b;"><span>Paid Leave</span><strong>{{ att_summary.paid_leave }} Days</strong></div>
+                            <div class="att-sum-item" style="border-color:#06b6d4;"><span>Holidays</span><strong>{{ att_summary.holidays }} Day(s)</strong></div>
+                            <div class="att-sum-item" style="border-color:#eab308;"><span>Weekend</span><strong>{{ att_summary.weekend }} Days</strong></div>
+                        </div>
+                        <div style="color:#4b5563; font-weight:600;">General Shift [ 9:00 AM - 6:00 PM ]</div>
+                    </div>
+                </div>
+
+                <div id="attRegPane" class="card" style="display:none;">
+                    <div class="card-head">
+                        <h3>My Regularization Requests (Requires Supervisor + Manager Approval)</h3>
+                        <button class="btn-blue" onclick="openRegModal()">+ Request Regularization</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Total Hours</th><th>Description</th><th>Supervisor</th><th>Manager</th><th>Final Status</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for r in my_regularizations %}
+                            <tr>
+                                <td>{{ r.work_date }}</td>
+                                <td>{{ r.check_in }}</td>
+                                <td>{{ r.check_out }}</td>
+                                <td>{{ r.total_hours }} Hrs</td>
+                                <td>{{ r.description or '-' }}</td>
+                                <td class="st-{{ r.supervisor_status | lower }}">{{ r.supervisor_status }}</td>
+                                <td class="st-{{ r.manager_status | lower }}">{{ r.manager_status }}</td>
+                                <td class="st-{{ r.final_status | lower }}">● {{ r.final_status }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 3. HOLIDAYS TABLE PAGE ==================== -->
+            <div id="holidaysSection" class="section">
+                <div class="leave-bar">
+                    <div class="date-range-pill">
+                        <a href="{{ url_for('dashboard', year=selected_year - 1) }}#holidays" class="year-arrow">◀</a>
+                        <span>📅 01-Jan-{{ selected_year }} - 31-Dec-{{ selected_year }}</span>
+                        <a href="{{ url_for('dashboard', year=selected_year + 1) }}#holidays" class="year-arrow">▶</a>
+                    </div>
+                    <div class="leave-actions">
+                        <select class="filter-select" style="margin-bottom:0;" onchange="filterHolidayTable(this.value)">
+                            <option value="all">All Holidays (Company &amp; Restricted)</option>
+                            <option value="Company Holiday">Company Holidays (Office Closed)</option>
+                            <option value="Restricted Holiday">Restricted Holidays (Optional)</option>
+                        </select>
+                        {% if role == 'Supervisor' %}
+                        <button class="btn-amber" onclick="openHolidayModal()">Upload / Add Holidays</button>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th><th>Date</th><th>Location</th><th>Shifts</th><th>Classification</th><th>Office Operations / Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holidaysTableBody">
+                            {% for h in holidays_table %}
+                            <tr data-htype="{{ h.type }}">
+                                <td><strong>{{ h.name }}</strong></td>
+                                <td>{{ h.date_display }}</td>
+                                <td><span class="tag-pill">{{ h.location }}</span></td>
+                                <td><span class="tag-pill">{{ h.shift }}</span></td>
+                                <td>
+                                    <span class="tag-pill {% if h.is_restricted %}rh{% else %}ch{% endif %}">
+                                        {{ h.type }}
+                                    </span>
+                                </td>
+                                <td style="display:flex; gap:6px; align-items:center;">
+                                    {% if h.is_restricted %}
+                                        {% if h.is_availed %}
+                                            <span class="badge-green">Availed (Optional Holiday)</span>
+                                        {% elif h.is_upcoming %}
+                                            <form action="{{ url_for('avail_restricted_holiday', holiday_id=h.id) }}" method="POST" style="display:inline;">
+                                                <button type="submit" class="btn-avail-rh" title="Avail as Optional Holiday">Avail (Optional)</button>
+                                            </form>
+                                        {% else %}
+                                            <span style="color:#6b7280; font-size:12px;">Normal Working Day</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span style="color:#0284c7; font-size:12px; font-weight:600;">Office Closed (All)</span>
+                                    {% endif %}
+
+                                    {% if role == 'Supervisor' and h.is_upcoming %}
+                                        <button type="button" class="btn-top" style="padding:3px 8px; font-size:11px;"
+                                            data-id="{{ h.id }}" data-name="{{ h.name }}" data-date="{{ h.raw_date }}" data-type="{{ h.type }}"
+                                            onclick="openEditHoliday(this)">Edit</button>
+                                        <form action="{{ url_for('delete_holiday', holiday_id=h.id) }}" method="POST" style="display:inline;">
+                                            <input type="hidden" name="selected_year" value="{{ selected_year }}">
+                                            <button type="submit" class="btn-reject" style="padding:3px 8px; font-size:11px;">Del</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 4. LEAVE TRACKER ==================== -->
+            <div id="leaveSection" class="section">
+                <div id="leaveSummaryPane" style="display:flex; flex-direction:column; gap:16px;">
+                    <div class="leave-bar">
+                        <div style="font-size:13px;">Leave booked this year : <strong>{{ total_booked }} day(s)</strong> | Absent : <strong>0</strong></div>
+                        <div class="date-range-pill">
+                            <a href="{{ url_for('dashboard', year=selected_year - 1) }}#leave" class="year-arrow">◀</a>
+                            <span>📅 01-Jan-{{ selected_year }} - 31-Dec-{{ selected_year }}</span>
+                            <a href="{{ url_for('dashboard', year=selected_year + 1) }}#leave" class="year-arrow">▶</a>
+                        </div>
+                        <div class="leave-actions">
+                            <div class="view-toggle">
+                                <button class="vt-btn active" id="btnListView" onclick="toggleLeaveView('list')" title="List View">☰</button>
+                                <button class="vt-btn" id="btnCalView" onclick="toggleLeaveView('calendar')" title="Calendar View">📅</button>
+                            </div>
+                            {% if role == 'Supervisor' %}
+                            <button class="btn-amber" onclick="openHolidayModal()">Upload / Add Holidays</button>
+                            <a href="{{ url_for('export_leave_csv') }}" class="btn-top">⬇ CSV</a>
+                            <a href="{{ url_for('export_leave_excel') }}" class="btn-top excel">⬇ Excel</a>
+                            {% endif %}
+                            <button class="btn-blue" onclick="openLeaveModal()">Apply Leave</button>
+                            <button class="dots-btn" onclick="toggleSyncMenu()">⋯</button>
+                            <div class="sync-menu" id="syncMenu">
+                                <a href="{{ url_for('calendar_sync') }}" class="sync-link">🔄 Calendar Sync</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="leave-cards">
+                        {% for c in leave_cards %}
+                        <div class="l-card">
+                            <h4>{{ c.name }}</h4>
+                            <div class="l-icon {{ c.icon_cls }}">{{ c.icon }}</div>
+                            <div class="l-stat"><span>Available</span><strong class="avail">{{ c.available }}</strong></div>
+                            <div class="l-stat">
+                                <span>Booked</span>
+                                <span><strong>{{ c.booked }}</strong><span class="info-dot" title="{{ c.info }}">i</span></span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div id="leaveListView" style="display:flex; flex-direction:column; gap:16px;">
+                        <!-- Upcoming Leaves & Holidays (Employees can Avail Restricted Holidays; Supervisors can Edit/Del Upcoming Holidays) -->
+                        <div class="card">
+                            <select class="filter-select" onchange="filterRows('upcomingList', this.value)">
+                                <option value="all">Upcoming Leaves &amp; Holidays ({{ selected_year }})</option>
+                                <option value="leave">Upcoming Leaves</option>
+                                <option value="holiday">Upcoming Holidays (Company &amp; Restricted)</option>
+                            </select>
+                            <div id="upcomingList">
+                                {% for lv in upcoming_leaves %}
+                                <div class="leave-row" data-kind="leave">
+                                    <div>{{ lv.date_display }}</div>
+                                    <div>🟢 {{ lv.leave_type }} • {{ lv.days }}{% if lv.reason %} <span style="color:#6b7280; font-size:12px;">({{ lv.reason }})</span>{% endif %}</div>
+                                    <div style="display:flex; align-items:center; gap:8px;">
+                                        <span class="{% if lv.status == 'Pending' %}st-pending{% elif lv.status in ('Rejected', 'Cancelled') %}st-rejected{% else %}st-approved{% endif %}">{{ lv.status }}</span>
+                                        {% if lv.can_cancel %}
+                                        <form action="{{ url_for('cancel_leave', leave_id=lv.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Cancel this leave?')">
+                                            <input type="hidden" name="selected_year" value="{{ selected_year }}">
+                                            <button type="submit" class="btn-cancel-sm">Cancel</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% for h in upcoming_holidays %}
+                                <div class="leave-row" data-kind="holiday">
+                                    <div>{{ h.date_display }}</div>
+                                    <div>
+                                        {% if h.is_restricted %}
+                                            🟡 {{ h.name }} <span class="tag-pill rh" style="padding:2px 7px; font-size:11px;">Restricted Holiday</span>
+                                        {% else %}
+                                            📅 {{ h.name }} <span class="tag-pill ch" style="padding:2px 7px; font-size:11px;">Company Holiday</span>
+                                        {% endif %}
+                                    </div>
+                                    <div style="display:flex; gap:6px; align-items:center;">
+                                        {% if h.is_restricted %}
+                                            {% if h.is_availed %}
+                                                <span class="badge-green">Availed ✓</span>
+                                            {% else %}
+                                                <form action="{{ url_for('avail_restricted_holiday', holiday_id=h.id) }}" method="POST" style="display:inline;">
+                                                    <button type="submit" class="btn-avail-rh" title="Avail as Optional Holiday">Avail (Optional)</button>
+                                                </form>
+                                            {% endif %}
+                                        {% else %}
+                                            <span style="color:#0284c7; font-size:12px; font-weight:600;">Office Closed</span>
+                                        {% endif %}
+
+                                        {% if role == 'Supervisor' %}
+                                        <button type="button" class="btn-top" style="padding:3px 8px; font-size:11px;"
+                                            data-id="{{ h.id }}" data-name="{{ h.name }}" data-date="{{ h.raw_date }}" data-type="{{ h.type }}"
+                                            onclick="openEditHoliday(this)">Edit</button>
+                                        <form action="{{ url_for('delete_holiday', holiday_id=h.id) }}" method="POST" style="display:inline;">
+                                            <input type="hidden" name="selected_year" value="{{ selected_year }}">
+                                            <button type="submit" class="btn-reject" style="padding:3px 8px; font-size:11px;">Del</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Past Leaves & Holidays (No Changes Allowed) -->
+                        <div class="card">
+                            <select class="filter-select" onchange="filterRows('pastList', this.value)">
+                                <option value="all">Past Leaves &amp; Holidays ({{ selected_year }})</option>
+                                <option value="leave">Past Leaves</option>
+                                <option value="holiday">Past Holidays</option>
+                            </select>
+                            <div id="pastList">
+                                {% for lv in past_leaves %}
+                                <div class="leave-row" data-kind="leave">
+                                    <div>{{ lv.date_display }}</div>
+                                    <div>🟢 {{ lv.leave_type }} • {{ lv.days }}</div>
+                                    <div class="{% if lv.status == 'Pending' %}st-pending{% elif lv.status in ('Rejected', 'Cancelled') %}st-rejected{% else %}st-approved{% endif %}">{{ lv.status }}</div>
+                                </div>
+                                {% endfor %}
+                                {% for h in past_holidays %}
+                                <div class="leave-row" data-kind="holiday">
+                                    <div>{{ h.date_display }}</div>
+                                    <div>📅 {{ h.name }} ({{ h.type }})</div>
+                                    <div style="color:#6b7280;">{{ h.type }}</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="leaveCalView" class="card" style="display:none;">
+                        <div class="cal-header">
+                            <button class="cal-nav-btn" onclick="changeMonth(-1)">◀</button>
+                            <strong id="calMonthLabel" style="font-size:15px;">Dec {{ selected_year }}</strong>
+                            <button class="cal-nav-btn" onclick="changeMonth(1)">▶</button>
+                        </div>
+                        <div class="cal-grid" id="calGrid"></div>
+                    </div>
+                </div>
+
+                <div id="leaveRequestsPane" class="card" style="display:none;">
+                    <div class="card-head">
+                        <h3>Leave Requests ({{ selected_year }})</h3>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <select class="filter-select" style="margin-bottom:0;" onchange="filterLeaveRequests(this.value)">
+                                <option value="all">All Requests</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Auto-Approved">Auto-Approved</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                            <button class="btn-blue" onclick="openLeaveModal()">Add Request</button>
+                        </div>
+                    </div>
+                    <table class="data-table">
+                        <thead><tr><th>Status</th><th>Employee Name</th><th>Leave type</th><th>Type</th><th>Leave period</th><th>Days/hours</th><th>Date of request</th><th>Action</th></tr></thead>
+                        <tbody id="leaveReqTbody">
+                            {% for r in leave_requests_list %}
+                            <tr data-status="{{ r.status }}">
+                                <td class="{% if r.status == 'Pending' %}st-pending{% elif r.status in ('Rejected', 'Cancelled') %}st-rejected{% else %}st-approved{% endif %}">● {{ r.status }}</td>
+                                <td>{{ r.emp_name }}</td><td>{{ r.leave_type }}</td><td>{{ r.pay_type }}</td><td>{{ r.period }}</td><td>{{ r.days }}</td><td>{{ r.requested_on }}</td>
+                                <td>
+                                    {% if r.can_cancel %}
+                                    <form action="{{ url_for('cancel_leave', leave_id=r.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Cancel this leave?')">
+                                        <input type="hidden" name="selected_year" value="{{ selected_year }}">
+                                        <button type="submit" class="btn-cancel-sm">Cancel</button>
+                                    </form>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 5. TEAM SECTION ==================== -->
+            <div id="teamSection" class="section">
+                <div id="teamDeptPane" style="display:flex; flex-direction:column; gap:14px;">
+                    <div class="dept-filter-bar">
+                        <div style="display:flex; gap:10px;">
+                            <select class="filter-select" style="margin-bottom:0;"><option>Product Engineering</option></select>
+                            <select class="filter-select" style="margin-bottom:0;"><option>Chennai</option></select>
+                        </div>
+                        <div style="text-align:right;">
+                            <strong style="font-size:15px;">{{ total_dept_members }}</strong>
+                            <div style="font-size:11.5px; color:#6b7280;">Members</div>
+                        </div>
+                    </div>
+
+                    <div class="dept-cards-grid">
+                        {% for desig, members in dept_groups.items() %}
+                        <div class="dept-card">
+                            <div class="dept-card-head">
+                                <span>{{ desig }}</span>
+                                <span class="dept-count">{{ members | length }}</span>
+                            </div>
+                            {% for m in members %}
+                            <div class="dept-member">
+                                <div class="member-cell">
+                                    <div class="avatar-sm" style="border:none; width:30px; height:30px;">
+                                        {% if m.photo %}<img src="{{ m.photo }}" alt="P">{% else %}{{ m.initials }}{% endif %}
+                                    </div>
+                                    <div><strong>{{ m.emp_code }} - {{ m.name }}</strong></div>
+                                </div>
+                                <span class="{{ m.dept_cls }}">{{ m.dept_status }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div id="teamSpacePane" style="display:none; flex-direction:column; gap:16px;">
+                    {% if role == 'Supervisor' %}
+                    <div class="card">
+                        <div class="card-head"><h3>My Team ({{ my_team | length }})</h3><span class="badge-green">🟢 Active &nbsp;|&nbsp; 🔴 Away</span></div>
+                        {% if my_team %}
+                        <table class="data-table">
+                            <thead><tr><th>Team Member</th><th>Email</th><th>Mobile</th><th>Live Status</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {% for m in my_team %}
+                                <tr>
+                                    <td><div class="member-cell"><span class="status-dot {% if m.is_active %}dot-active{% else %}dot-away{% endif %}"></span><div class="avatar-sm" style="border:none;">{% if m.photo %}<img src="{{ m.photo }}" alt="P">{% else %}{{ m.initials }}{% endif %}</div><strong>{{ m.name }}</strong></div></td>
+                                    <td>{{ m.email }}</td><td>{{ m.mobile }}</td><td class="{{ m.att_class }}">{{ m.att_status }}</td>
+                                    <td><form action="{{ url_for('remove_employee', emp_id=m.id) }}" method="POST"><button type="submit" class="btn-reject" style="padding:4px 10px; font-size:11.5px;">Remove</button></form></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p style="font-size:13px; color:#6b7280;">No employees assigned to your team yet.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head"><h3>Complete Employee Directory ({{ all_employees | length }})</h3><span class="badge-amber">Select Employees for Your Team</span></div>
+                        <table class="data-table">
+                            <thead><tr><th>Employee</th><th>Email</th><th>Reporting To</th><th>Live Status</th><th>Team Control</th></tr></thead>
+                            <tbody>
+                                {% for m in all_employees %}
+                                <tr>
+                                    <td><div class="member-cell"><span class="status-dot {% if m.is_active %}dot-active{% else %}dot-away{% endif %}"></span><div class="avatar-sm" style="border:none;">{% if m.photo %}<img src="{{ m.photo }}" alt="P">{% else %}{{ m.initials }}{% endif %}</div><strong>{{ m.name }}</strong></div></td>
+                                    <td>{{ m.email }}</td><td>{{ m.supervisor_name }}</td><td class="{{ m.att_class }}">{{ m.att_status }}</td>
+                                    <td>
+                                        {% if m.is_my_team %}<span class="badge-green">In Your Team</span>
+                                        {% else %}<form action="{{ url_for('assign_employee', emp_id=m.id) }}" method="POST"><button type="submit" class="btn-blue" style="padding:4px 11px; font-size:11.5px;">+ Add to My Team</button></form>{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="card">
+                        <div class="card-head"><h3>My Team {% if reporting_supervisor %}(Under {{ reporting_supervisor.name }}){% endif %}</h3><span class="badge-green">🟢 Active &nbsp;|&nbsp; 🔴 Away</span></div>
+                        {% if reporting_supervisor %}
+                        <table class="data-table">
+                            <thead><tr><th>Team Member</th><th>Designation</th><th>Email</th><th>Live Status</th></tr></thead>
+                            <tbody>
+                                {% for p in peer_team_members %}
+                                <tr>
+                                    <td><div class="member-cell"><span class="status-dot {% if p.is_active %}dot-active{% else %}dot-away{% endif %}"></span><div class="avatar-sm" style="border:none;">{% if p.photo %}<img src="{{ p.photo }}" alt="P">{% else %}{{ p.initials }}{% endif %}</div><strong>{{ p.name }}{% if p.is_self %} (You){% endif %}</strong></div></td>
+                                    <td>{{ p.designation }}</td><td>{{ p.email }}</td><td class="{{ p.att_class }}">{{ p.att_status }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p style="font-size:13px; color:#6b7280;">You have not been assigned to a supervisor's team yet.</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ==================== 6. ORGANIZATION SECTION ==================== -->
+            <div id="orgSection" class="section">
+                <div id="orgTreePane" class="dept-cards-grid">
+                    {% for dept_name, members in dept_tree.items() %}
+                    <div class="dept-card">
+                        <div class="dept-card-head">
+                            <span>🏢 {{ dept_name }}</span>
+                            <span class="dept-count">{{ members | length }}</span>
+                        </div>
+                        {% for m in members %}
+                        <div class="dept-member">
+                            <div class="member-cell">
+                                <div class="avatar-sm" style="border:none; width:28px; height:28px;">{% if m.photo %}<img src="{{ m.photo }}" alt="P">{% else %}{{ m.initials }}{% endif %}</div>
+                                <div><strong>{{ m.name }}</strong><div style="font-size:11px; color:#6b7280;">{{ m.designation }}</div></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div id="orgBdayPane" class="card" style="display:none;">
+                    <div class="card-head"><h3>🎂 Birthday Folks</h3><span class="badge-green">Team Birthdays</span></div>
+                    {% if birthday_folks %}
+                    <table class="data-table">
+                        <thead><tr><th>Employee</th><th>Designation</th><th>Birthday</th></tr></thead>
+                        <tbody>
+                            {% for b in birthday_folks %}
+                            <tr>
+                                <td><div class="member-cell"><div class="avatar-sm" style="border:none;">{% if b.photo %}<img src="{{ b.photo }}" alt="P">{% else %}{{ b.initials }}{% endif %}</div><strong>{{ b.name }}</strong></div></td>
+                                <td>{{ b.designation }}</td>
+                                <td><strong>{{ b.dob_display }}</strong> {% if b.is_this_month %}<span class="badge-amber">This Month</span>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p style="font-size:13px; color:#6b7280;">No birthdays recorded yet. Users can add their Date of Birth in the Profile tab.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ==================== 7. PROFILE SECTION ==================== -->
+            <div id="profileSection" class="section">
+                <div class="home-grid">
+                    <div class="card profile-card">
+                        <div class="avatar-lg-wrap" onclick="document.getElementById('photoFileInput').click()" title="Click to upload photo (&lt; 50 KB)">
+                            <div class="avatar-lg" id="profilePageAvatar">
+                                {% if profile_photo %}<img src="{{ profile_photo }}" alt="Profile">{% else %}{{ initials }}{% endif %}
+                            </div>
+                            <span class="edit-badge">✎</span>
+                        </div>
+                        <h3>{{ user_profile.first_name }} {{ user_profile.last_name }}</h3>
+                        <p class="p-role">{{ user_profile.designation or user_profile.role }} • {{ user_profile.department or 'General' }}</p>
+                        <p style="font-size:12.5px; color:#6b7280; margin-bottom:14px;">{{ user_profile.email }}</p>
+                        <button type="button" class="btn-blue" style="width:100%;" onclick="document.getElementById('photoFileInput').click()">Change Photo (&lt; 50 KB)</button>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head"><h3>Personal Information</h3><span class="badge-green">{{ user_profile.role }}</span></div>
+                        <form action="{{ url_for('update_profile') }}" method="POST">
+                            <div class="f-row"><label>First Name</label><input type="text" name="first_name" class="f-input" value="{{ user_profile.first_name }}" required></div>
+                            <div class="f-row"><label>Last Name</label><input type="text" name="last_name" class="f-input" value="{{ user_profile.last_name }}" required></div>
+                            <div class="f-row"><label>Email Address</label><input type="email" class="f-input" value="{{ user_profile.email }}" disabled style="opacity:0.7;"></div>
+                            <div class="f-row"><label>Mobile Number</label><input type="text" name="mobile" class="f-input" value="{{ user_profile.mobile }}" required></div>
+                            <div class="f-row"><label>Date of Birth</label><input type="date" name="dob" class="f-input" value="{{ user_profile.dob or '' }}"></div>
+                            <div class="f-row">
+                                <label>Gender</label>
+                                <select name="gender" id="genderSelect" class="f-input" data-selected="{{ user_profile.gender or '' }}">
+                                    <option value="">Select</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="f-row"><label>Department</label><input type="text" name="department" class="f-input" value="{{ user_profile.department or '' }}" placeholder="e.g. Product Engineering"></div>
+                            <div class="f-row"><label>Designation</label><input type="text" name="designation" class="f-input" value="{{ user_profile.designation or '' }}" placeholder="e.g. Senior Software Engineer"></div>
+                            <div class="f-row"><label>Emergency Contact</label><input type="text" name="emergency_contact" class="f-input" value="{{ user_profile.emergency_contact or '' }}"></div>
+                            <div class="f-row"><label>Address</label><textarea name="address" class="f-input" rows="2">{{ user_profile.address or '' }}</textarea></div>
+                            <div style="margin-left:142px; margin-top:10px;"><button type="submit" class="btn-blue">Save Profile Changes</button></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL: APPLY LEAVE (Includes Restricted Holiday Picker for Optional Holidays) ==================== -->
+    <div class="modal-overlay" id="leaveModal">
+        <div class="modal-box">
+            <div class="modal-head"><h3>Apply Leave</h3><button class="modal-close" onclick="closeLeaveModal()">&times;</button></div>
+            <form action="{{ url_for('apply_leave') }}" method="POST">
+                <div class="modal-body">
+                    <div class="form-card">
+                        <div class="f-row">
+                            <label>Leave type <span style="color:#ef4444;">*</span></label>
+                            <select name="leave_type" id="leaveTypeSelect" class="f-input" onchange="onLeaveTypeChange()" required>
+                                <option value="">Select</option>
+                                <option value="Annual Leave">Annual Leave</option>
+                                <option value="Encashment Leave">Encashment Leave</option>
+                                <option value="Maternity Leave">Maternity Leave</option>
+                                <option value="Optional Holidays">Optional Holidays (Restricted Holiday)</option>
+                                <option value="Paternity Leave">Paternity Leave</option>
+                            </select>
+                        </div>
+
+                        <!-- Restricted Holiday Selector (Shown when Optional Holidays is chosen) -->
+                        <div class="f-row" id="rhPickerRow" style="display:none;">
+                            <label>Restricted Holiday <span style="color:#ef4444;">*</span></label>
+                            <select id="rhHolidaySelect" class="f-input" onchange="selectRestrictedHolidayDate()">
+                                <option value="">-- Choose an Upcoming Restricted Holiday --</option>
+                                {% for rh in upcoming_restricted_holidays %}
+                                <option value="{{ rh.raw_date }}" data-name="{{ rh.name }}">{{ rh.name }} ({{ rh.date_display }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="f-row">
+                            <label>Date <span style="color:#ef4444;">*</span></label>
+                            <div class="date-pair">
+                                <input type="date" name="start_date" id="startDate" class="f-input" min="{{ today_iso }}" max="{{ month_end_iso }}" onchange="updateLeaveCalc()" required>
+                                <input type="date" name="end_date" id="endDate" class="f-input" min="{{ today_iso }}" max="{{ month_end_iso }}" onchange="updateLeaveCalc()" required>
+                            </div>
+                        </div>
+                        <div id="dateErrorMsg" style="color:#dc2626; font-size:12px; margin:-6px 0 12px 142px; display:none;"></div>
+                        <div class="day-breakdown" id="dayBreakdown">
+                            <div class="day-breakdown-row">
+                                <span id="selectedDateLabel">Date</span>
+                                <select name="day_type" id="dayTypeSelect" class="f-input" style="width:120px;" onchange="updateLeaveCalc()">
+                                    <option value="Full Day">Full Day</option>
+                                    <option value="Half Day">Half Day</option>
+                                </select>
+                                <select name="half_session" id="halfSessionSelect" class="f-input" style="width:120px; display:none;">
+                                    <option value="1st Half">1st Half</option>
+                                    <option value="2nd Half">2nd Half</option>
+                                </select>
+                            </div>
+                            <div class="day-total-bar"><span>Total</span><span id="totalDaysBadge">1 Day(s)</span></div>
+                        </div>
+                        <div class="f-row"><label>Team Email ID</label><input type="email" name="team_email" class="f-input" placeholder="team@basileustech.com"></div>
+                        <div class="f-row"><label>Reason for leave</label><textarea name="reason" id="leaveReasonInput" class="f-input" rows="3" placeholder="Enter reason..."></textarea></div>
+                    </div>
+                    <div>
+                        <div class="balance-box">
+                            <div class="b-line" style="font-size:12px;"><span>Balance Preview ({{ selected_year }})</span><span>Day(s)</span></div>
+                            <div class="b-line"><span>Available balance</span><strong style="color:#16a34a;" id="availBal">0</strong></div>
+                            <div class="b-line"><span>Current booking</span><strong id="currBook">0</strong></div>
+                            <div class="b-line"><span style="color:#1d8cf8;">Balance after booking</span><strong id="afterBal">0</strong></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="submit" id="submitLeaveBtn" class="btn-blue">Submit</button>
+                    <button type="button" class="btn-cancel" onclick="closeLeaveModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: REQUEST REGULARIZATION (No Attachment) ==================== -->
+    <div class="modal-overlay" id="regModal">
+        <div class="modal-box" style="max-width:860px;">
+            <div class="modal-head"><h3>Request Regularization</h3><button class="modal-close" onclick="closeRegModal()">&times;</button></div>
+            <form action="{{ url_for('request_regularization') }}" method="POST" onsubmit="return validateRegForm()" style="display:flex; flex-direction:column; overflow:hidden;">
+                <div style="padding:20px 22px; background:#fff; overflow-y:auto;">
+                    <div class="f-row">
+                        <label>Period</label>
+                        <select id="regPeriod" class="f-input" style="max-width:260px;" onchange="buildRegRows()">
+                            <option value="Day">Day</option>
+                            <option value="Week">Week</option>
+                            <option value="Month">Month</option>
+                            <option value="Custom">Custom</option>
+                        </select>
+                    </div>
+                    <div class="f-row">
+                        <label id="regDateLbl">Date <span style="color:#ef4444;">*</span></label>
+                        <div class="date-pair" style="max-width:440px;">
+                            <input type="date" id="regStartDate" class="f-input" onchange="buildRegRows()" required>
+                            <input type="date" id="regEndDate" class="f-input" onchange="buildRegRows()" style="display:none;">
+                        </div>
+                    </div>
+                    <div id="regDupError" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:9px 12px; border-radius:6px; font-size:12.5px; margin-bottom:10px;"></div>
+                    <div style="max-height:260px; overflow-y:auto; margin-top:10px; border:1px solid #e5e7eb; border-radius:6px;">
+                        <table class="data-table" style="margin-top:0;">
+                            <thead>
+                                <tr><th style="width:140px;">Worked day</th><th>Check-in *</th><th>Check-out *</th><th style="width:95px;">Total Hours</th><th>Description</th></tr>
+                            </thead>
+                            <tbody id="regRowsBody"></tbody>
+                        </table>
+                    </div>
+                    <p style="font-size:12px; color:#6b7280; margin-top:10px;">
+                        Once approved by both <strong>Supervisor</strong> and <strong>Manager</strong>, your Attendance Summary updates automatically.
+                    </p>
+                </div>
+                <div class="modal-foot">
+                    <button type="submit" class="btn-blue">Submit</button>
+                    <button type="button" class="btn-cancel" onclick="closeRegModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if role == 'Supervisor' %}
+    <!-- Upload / Manual Sudden Holiday Modal (Supervisor Only) -->
+    <div class="modal-overlay" id="holidayModal">
+        <div class="modal-box" style="max-width:660px;">
+            <div class="modal-head"><h3>Add Sudden Holiday / Upload Holidays</h3><button class="modal-close" onclick="closeHolidayModal()">&times;</button></div>
+            <div style="padding:20px 22px; background:#fff;">
+                <div class="hol-mode-tabs">
+                    <button type="button" class="hol-mode-btn active" id="btnHolManual" onclick="switchHolMode('manual')">+ Manual Sudden Holiday</button>
+                    <button type="button" class="hol-mode-btn" id="btnHolBulk" onclick="switchHolMode('bulk')">Upload Excel / CSV</button>
+                </div>
+
+                <!-- Tab 1: Manual Entry for Sudden Company / Restricted Holidays -->
+                <div id="holManualPane">
+                    <form action="{{ url_for('add_holiday_manual') }}" method="POST">
+                        <div class="f-row"><label>Holiday Name <span style="color:#ef4444;">*</span></label><input type="text" name="holiday_name" class="f-input" placeholder="e.g. Sudden Rain Holiday / Festival" required></div>
+                        <div class="f-row"><label>Date <span style="color:#ef4444;">*</span></label><input type="date" name="holiday_date" class="f-input" min="{{ today_iso }}" required></div>
+                        <div class="f-row">
+                            <label>Classification</label>
+                            <select name="holiday_type" class="f-input">
+                                <option value="Company Holiday">Company Holiday (Office Closed for All)</option>
+                                <option value="Restricted Holiday">Restricted Holiday (Optional for Employees)</option>
+                            </select>
+                        </div>
+                        <div class="f-row"><label>Location</label><input type="text" name="location" class="f-input" value="Chennai" required></div>
+                        <div style="margin-left:142px; margin-top:8px; display:flex; gap:10px;">
+                            <button type="submit" class="btn-blue">Add to Upcoming Holidays</button>
+                            <button type="button" class="btn-cancel" onclick="closeHolidayModal()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tab 2: Bulk Upload Excel / CSV -->
+                <div id="holBulkPane" style="display:none;">
+                    <p style="font-size:12.5px; color:#6b7280; margin-bottom:12px;">Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file with columns: <code>Holiday Name, Date (YYYY-MM-DD), Type (Company Holiday / Restricted Holiday)</code></p>
+                    <input type="file" id="holidayFileInput" accept=".csv,.xlsx" class="f-input" onchange="previewHolidayFile(this)">
+                    <div id="holidayPreviewWrap" style="margin-top:14px; display:none; max-height:220px; overflow-y:auto;">
+                        <table class="data-table"><thead><tr><th>Holiday Name</th><th>Date</th><th>Type</th></tr></thead><tbody id="holidayPreviewBody"></tbody></table>
+                    </div>
+                    <div style="margin-top:16px; display:flex; gap:10px;">
+                        <button type="button" class="btn-blue" id="saveHolidaysBtn" onclick="saveUploadedHolidays()" disabled>Save to Database</button>
+                        <button type="button" class="btn-cancel" onclick="closeHolidayModal()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Holiday Modal (Upcoming Holidays Only) -->
+    <div class="modal-overlay" id="editHolidayModal">
+        <div class="modal-box" style="max-width:460px;">
+            <div class="modal-head"><h3>Edit Upcoming Holiday</h3><button class="modal-close" onclick="closeEditHoliday()">&times;</button></div>
+            <form id="editHolidayForm" method="POST">
+                <input type="hidden" name="selected_year" value="{{ selected_year }}">
+                <div style="padding:18px 22px; background:#fff;">
+                    <div class="f-row"><label>Name</label><input type="text" name="holiday_name" id="editHolName" class="f-input" required></div>
+                    <div class="f-row"><label>Date</label><input type="date" name="holiday_date" id="editHolDate" class="f-input" min="{{ today_iso }}" required></div>
+                    <div class="f-row">
+                        <label>Type</label>
+                        <select name="holiday_type" id="editHolType" class="f-input">
+                            <option value="Company Holiday">Company Holiday</option>
+                            <option value="Restricted Holiday">Restricted Holiday</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="submit" class="btn-blue">Save Changes</button>
+                    <button type="button" class="btn-cancel" onclick="closeEditHoliday()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        function applyTheme(theme) {
+            const isDark = theme === "dark";
+            document.body.classList.toggle("dark-mode", isDark);
+            const btn = document.getElementById("themeToggleBtn");
+            if (btn) btn.innerText = isDark ? "☀️ Light" : "🌙 Dark";
+        }
+        function toggleTheme() {
+            const next = document.body.classList.contains("dark-mode") ? "light" : "dark";
+            localStorage.setItem("basileus_theme", next);
+            applyTheme(next);
+        }
+        applyTheme(localStorage.getItem("basileus_theme") || "light");
+
+        const genderSel = document.getElementById("genderSelect");
+        if (genderSel && genderSel.dataset.selected) {
+            genderSel.value = genderSel.dataset.selected;
+        }
+
+        let baseSecsToday = parseInt(document.body.dataset.prevSecs || "0", 10);
+        const activeIso = document.body.dataset.activeCheckin || "";
+        const todayIso = document.body.dataset.todayIso || new Date().toISOString().slice(0, 10);
+        const monthEndIso = document.body.dataset.monthEndIso || todayIso;
+        const isOnLeaveToday = document.body.dataset.onLeaveToday === "true";
+        const leaveCardsList = JSON.parse(document.body.dataset.leaveCards || "[]");
+        const calEvents = JSON.parse(document.body.dataset.calEvents || "[]");
+        const attCalEvents = JSON.parse(document.body.dataset.attCalEvents || "[]");
+        const blockedRegDates = new Set(JSON.parse(document.body.dataset.blockedRegDates || "[]"));
+        const leaveBalances = {};
+        leaveCardsList.forEach(c => { leaveBalances[c.name] = parseFloat(c.available) || 0; });
+
+        function updateLiveClockAndGreeting() {
+            const now = new Date();
+            const hrs = now.getHours();
+            const card = document.getElementById("greetingCard");
+            const sun = document.getElementById("sunCircle");
+            const greetEl = document.getElementById("dynamicGreeting");
+
+            let greeting = "Good Morning", phaseCls = "phase-morning", sunCls = "sun-morning";
+            if (hrs >= 12 && hrs < 16) { greeting = "Good Noon"; phaseCls = "phase-noon"; sunCls = "sun-noon"; }
+            else if (hrs >= 16) { greeting = "Good Evening"; phaseCls = "phase-evening"; sunCls = "sun-evening"; }
+
+            if (greetEl) greetEl.innerText = greeting;
+            if (card) { card.classList.remove("phase-morning", "phase-noon", "phase-evening"); card.classList.add(phaseCls); }
+            if (sun) { sun.classList.remove("sun-morning", "sun-noon", "sun-evening"); sun.classList.add(sunCls); }
+
+            const clockEl = document.getElementById("liveSystemClock");
+            if (clockEl) clockEl.innerText = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+        }
+        updateLiveClockAndGreeting();
+        setInterval(updateLiveClockAndGreeting, 1000);
+
+        async function uploadProfilePhoto(input) {
+            const file = input.files[0]; if (!file) return;
+            if (file.size > 50 * 1024) { alert("Photo must be less than 50 KB!"); input.value = ""; return; }
+            const fd = new FormData(); fd.append("photo", file);
+            const res = await fetch("/upload_photo", { method: "POST", body: fd });
+            const data = await res.json();
+            if (data.status === "ok") {
+                const imgHtml = `<img src="${data.photo_url}" alt="Profile">`;
+                ["mainAvatar", "topAvatar", "profilePageAvatar"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = imgHtml; });
+            } else { alert(data.error || "Upload failed"); }
+        }
+
+        function switchPage(page) {
+            const sections = { home: "homeSection", leave: "leaveSection", attendance: "attendanceSection", team: "teamSection", org: "orgSection", holidays: "holidaysSection", profile: "profileSection" };
+            Object.keys(sections).forEach(k => { const el = document.getElementById(sections[k]); if (el) el.classList.toggle("active", k === page); });
+
+            const navMap = { home: "navHome", leave: "navLeave", attendance: "navAttendance", team: "navTeam", org: "navOrg", profile: "navProfile" };
+            Object.values(navMap).forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove("active"); });
+            if (navMap[page]) { const el = document.getElementById(navMap[page]); if (el) el.classList.add("active"); }
+
+            document.getElementById("homeSubbar").style.display = (page === "home" || page === "profile") ? "flex" : "none";
+            document.getElementById("leaveSubbar").style.display = page === "leave" ? "flex" : "none";
+            document.getElementById("attendanceSubbar").style.display = page === "attendance" ? "flex" : "none";
+            document.getElementById("teamSubbar").style.display = page === "team" ? "flex" : "none";
+            document.getElementById("orgSubbar").style.display = page === "org" ? "flex" : "none";
+        }
+        const h = window.location.hash.replace("#", "");
+        if (["leave", "attendance", "team", "org", "holidays", "profile"].includes(h)) switchPage(h);
+
+        function switchLeaveSub(sub) {
+            document.getElementById("leaveSummaryPane").style.display = sub === "summary" ? "flex" : "none";
+            document.getElementById("leaveRequestsPane").style.display = sub === "requests" ? "block" : "none";
+            document.getElementById("subSummary").classList.toggle("active", sub === "summary");
+            document.getElementById("subRequests").classList.toggle("active", sub === "requests");
+        }
+        function switchAttSub(sub) {
+            document.getElementById("attSummaryPane").style.display = sub === "summary" ? "flex" : "none";
+            document.getElementById("attRegPane").style.display = sub === "regularization" ? "block" : "none";
+            document.getElementById("subAttSummary").classList.toggle("active", sub === "summary");
+            document.getElementById("subAttReg").classList.toggle("active", sub === "regularization");
+        }
+        function toggleAttView(mode) {
+            document.getElementById("attTimelineView").style.display = mode === "timeline" ? "flex" : "none";
+            document.getElementById("attTableView").style.display = mode === "table" ? "block" : "none";
+            document.getElementById("attCalView").style.display = mode === "calendar" ? "block" : "none";
+            document.getElementById("btnAttTimeline").classList.toggle("active", mode === "timeline");
+            document.getElementById("btnAttTable").classList.toggle("active", mode === "table");
+            document.getElementById("btnAttCal").classList.toggle("active", mode === "calendar");
+            if (mode === "calendar") renderAttCalendar();
+        }
+        function switchTeamSub(sub) {
+            document.getElementById("teamDeptPane").style.display = sub === "dept" ? "flex" : "none";
+            document.getElementById("teamSpacePane").style.display = sub === "space" ? "flex" : "none";
+            document.getElementById("subTeamDept").classList.toggle("active", sub === "dept");
+            document.getElementById("subTeamSpace").classList.toggle("active", sub === "space");
+        }
+        function switchOrgSub(sub) {
+            document.getElementById("orgTreePane").style.display = sub === "tree" ? "grid" : "none";
+            document.getElementById("orgBdayPane").style.display = sub === "bday" ? "block" : "none";
+            document.getElementById("subOrgTree").classList.toggle("active", sub === "tree");
+            document.getElementById("subOrgBday").classList.toggle("active", sub === "bday");
+        }
+
+        function filterHolidayTable(htype) {
+            document.querySelectorAll("#holidaysTableBody tr").forEach(tr => {
+                tr.style.display = (htype === "all" || tr.dataset.htype === htype) ? "" : "none";
+            });
+        }
+
+        function openRegModal(preDate) {
+            document.getElementById("regPeriod").value = "Day";
+            document.getElementById("regStartDate").value = preDate || todayIso;
+            document.getElementById("regEndDate").value = preDate || todayIso;
+            buildRegRows();
+            document.getElementById("regModal").classList.add("open");
+        }
+        function closeRegModal() { document.getElementById("regModal").classList.remove("open"); }
+
+        function buildRegRows() {
+            const period = document.getElementById("regPeriod").value;
+            const startInput = document.getElementById("regStartDate");
+            const endInput = document.getElementById("regEndDate");
+            const lbl = document.getElementById("regDateLbl");
+            const tbody = document.getElementById("regRowsBody");
+
+            if (!startInput.value) startInput.value = todayIso;
+            endInput.style.display = period === "Custom" ? "block" : "none";
+            lbl.innerHTML = period === "Custom" ? 'Date Range <span style="color:#ef4444;">*</span>' : 'Date <span style="color:#ef4444;">*</span>';
+
+            const [sy, sm, sd] = startInput.value.split("-").map(Number);
+            const baseDate = new Date(Date.UTC(sy, sm - 1, sd));
+            let dateList = [];
+
+            if (period === "Day") { dateList.push(baseDate); }
+            else if (period === "Week") {
+                const dow = baseDate.getUTCDay();
+                const sun = new Date(baseDate.getTime() - dow * 86400000);
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(sun.getTime() + i * 86400000);
+                    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) dateList.push(d);
+                }
+            } else if (period === "Month") {
+                const daysInM = new Date(Date.UTC(sy, sm, 0)).getUTCDate();
+                for (let day = 1; day <= daysInM; day++) {
+                    const d = new Date(Date.UTC(sy, sm - 1, day));
+                    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) dateList.push(d);
+                }
+            } else if (period === "Custom") {
+                if (!endInput.value || endInput.value < startInput.value) endInput.value = startInput.value;
+                const [ey, em, ed] = endInput.value.split("-").map(Number);
+                const endDate = new Date(Date.UTC(ey, em - 1, ed));
+                for (let t = baseDate.getTime(); t <= endDate.getTime(); t += 86400000) {
+                    const d = new Date(t);
+                    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) dateList.push(d);
+                }
+            }
+
+            const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            const monNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const isRequired = period === "Day" ? "required" : "";
+
+            const dupErrorBox = document.getElementById("regDupError");
+            const blockedFound = dateList.filter(d => blockedRegDates.has(d.toISOString().slice(0, 10)));
+            if (blockedFound.length > 0) {
+                dupErrorBox.innerText = `Regularization already applied or approved for: ${blockedFound.map(d => d.toISOString().slice(0, 10)).join(", ")}. Duplicate requests are not allowed.`;
+                dupErrorBox.style.display = "block";
+            } else { dupErrorBox.style.display = "none"; }
+
+            tbody.innerHTML = dateList.map((d, idx) => {
+                const iso = d.toISOString().slice(0, 10);
+                const isBlocked = blockedRegDates.has(iso);
+                const label = `${monNames[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, "0")} ${dayNames[d.getUTCDay()]}`;
+                return `
+                    <tr style="${isBlocked ? 'background:#fef2f2;' : ''}">
+                        <td>
+                            <strong>${label}</strong>
+                            ${isBlocked ? '<div style="font-size:10.5px; color:#dc2626; font-weight:600;">Already Applied / Approved</div>' : ''}
+                            <input type="hidden" name="work_date[]" value="${iso}">
+                        </td>
+                        <td><input type="time" name="check_in[]" class="f-input" data-row="${idx}" onchange="calcRegRow(${idx})" ${isBlocked ? 'disabled' : isRequired}></td>
+                        <td><input type="time" name="check_out[]" class="f-input" data-row="${idx}" onchange="calcRegRow(${idx})" ${isBlocked ? 'disabled' : isRequired}></td>
+                        <td><strong id="regTot_${idx}">${isBlocked ? 'Blocked' : '00:00'}</strong></td>
+                        <td><input type="text" name="description[]" class="f-input" placeholder="${isBlocked ? 'Already applied/approved' : 'Description'}" ${isBlocked ? 'disabled' : ''}></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function calcRegRow(idx) {
+            const cin = document.querySelector(`input[name="check_in[]"][data-row="${idx}"]`).value;
+            const cout = document.querySelector(`input[name="check_out[]"][data-row="${idx}"]`).value;
+            if (!cin || !cout) return;
+            const [h1, m1] = cin.split(":").map(Number);
+            const [h2, m2] = cout.split(":").map(Number);
+            const mins = Math.max(0, (h2 * 60 + m2) - (h1 * 60 + m1));
+            document.getElementById(`regTot_${idx}`).innerText = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+        }
+
+        function validateRegForm() {
+            const period = document.getElementById("regPeriod").value;
+            const startVal = document.getElementById("regStartDate").value;
+            if (period === "Day" && blockedRegDates.has(startVal)) {
+                alert(`Error: Regularization has already been applied or approved for ${startVal}. You cannot apply again for the same day.`);
+                return false;
+            }
+            const enabledIns = Array.from(document.querySelectorAll('input[name="check_in[]"]:not(:disabled)')).filter(el => el.value);
+            if (enabledIns.length === 0) {
+                alert("Error: All selected dates are already applied/approved or missing Check-in/Check-out times.");
+                return false;
+            }
+            return true;
+        }
+
+        let attCalYear = parseInt(document.body.dataset.selectedYear || "2026", 10);
+        let attCalMonth = new Date().getMonth();
+        function changeAttMonth(delta) {
+            attCalMonth += delta;
+            if (attCalMonth < 0) { attCalMonth = 11; attCalYear--; }
+            if (attCalMonth > 11) { attCalMonth = 0; attCalYear++; }
+            renderAttCalendar();
+        }
+        function renderAttCalendar() {
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            document.getElementById("attCalMonthLabel").innerText = `${months[attCalMonth]} ${attCalYear}`;
+            const grid = document.getElementById("attCalGrid");
+            let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<div class="cal-day-head">${d}</div>`).join("");
+            const firstDay = new Date(attCalYear, attCalMonth, 1).getDay();
+            const daysInMonth = new Date(attCalYear, attCalMonth + 1, 0).getDate();
+            for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell weekend"></div>`;
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${attCalYear}-${String(attCalMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                const dow = new Date(attCalYear, attCalMonth, day).getDay();
+                const isWknd = (dow === 0 || dow === 6);
+                const evs = attCalEvents.filter(e => e.date === iso).map(e => `<div class="cal-pill ${e.kind}">${e.title}</div>`).join("");
+                const wkndPill = (isWknd && !evs) ? `<div style="font-size:11px; color:#d97706;">Weekend</div>` : "";
+                html += `<div class="cal-cell ${isWknd ? "weekend" : ""}"><span class="cal-num ${iso === todayIso ? "today" : ""}">${day}</span>${evs}${wkndPill}</div>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function toggleLeaveView(mode) {
+            document.getElementById("leaveListView").style.display = mode === "list" ? "flex" : "none";
+            document.getElementById("leaveCalView").style.display = mode === "calendar" ? "block" : "none";
+            document.getElementById("btnListView").classList.toggle("active", mode === "list");
+            document.getElementById("btnCalView").classList.toggle("active", mode === "calendar");
+            if (mode === "calendar") renderCalendar();
+        }
+        function toggleSyncMenu() { document.getElementById("syncMenu").classList.toggle("open"); }
+
+        let calYear = parseInt(document.body.dataset.selectedYear || "2026", 10);
+        let calMonth = new Date().getMonth();
+        function changeMonth(delta) {
+            calMonth += delta;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderCalendar();
+        }
+        function renderCalendar() {
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            document.getElementById("calMonthLabel").innerText = `${months[calMonth]} ${calYear}`;
+            const grid = document.getElementById("calGrid");
+            let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<div class="cal-day-head">${d}</div>`).join("");
+            const firstDay = new Date(calYear, calMonth, 1).getDay();
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell weekend"></div>`;
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                const dow = new Date(calYear, calMonth, day).getDay();
+                const evs = calEvents.filter(e => e.date === iso).map(e => `<div class="cal-pill ${e.kind}">${e.title}</div>`).join("");
+                html += `<div class="cal-cell ${(dow === 0 || dow === 6) ? "weekend" : ""}"><span class="cal-num ${iso === todayIso ? "today" : ""}">${day}</span>${evs}</div>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function filterLeaveRequests(status) {
+            document.querySelectorAll("#leaveReqTbody tr").forEach(tr => { tr.style.display = (status === "all" || tr.dataset.status === status) ? "" : "none"; });
+        }
+
+        let parsedHolidays = [];
+        function openHolidayModal() {
+            switchHolMode("manual");
+            document.getElementById("holidayModal").classList.add("open");
+        }
+        function closeHolidayModal() { document.getElementById("holidayModal").classList.remove("open"); }
+        function switchHolMode(mode) {
+            document.getElementById("holManualPane").style.display = mode === "manual" ? "block" : "none";
+            document.getElementById("holBulkPane").style.display = mode === "bulk" ? "block" : "none";
+            document.getElementById("btnHolManual").classList.toggle("active", mode === "manual");
+            document.getElementById("btnHolBulk").classList.toggle("active", mode === "bulk");
+        }
+        function openEditHoliday(btn) {
+            document.getElementById("editHolidayForm").action = "/edit_holiday/" + btn.dataset.id;
+            document.getElementById("editHolName").value = btn.dataset.name;
+            document.getElementById("editHolDate").value = btn.dataset.date;
+            document.getElementById("editHolType").value = btn.dataset.type;
+            document.getElementById("editHolidayModal").classList.add("open");
+        }
+        function closeEditHoliday() { document.getElementById("editHolidayModal").classList.remove("open"); }
+        async function previewHolidayFile(input) {
+            const file = input.files[0]; if (!file) return;
+            const fd = new FormData(); fd.append("file", file);
+            const res = await fetch("/preview_holidays", { method: "POST", body: fd });
+            const data = await res.json();
+            if (data.error) { alert(data.error); return; }
+            parsedHolidays = data.holidays || [];
+            document.getElementById("holidayPreviewBody").innerHTML = parsedHolidays.map(h => `<tr><td>${h.name}</td><td>${h.date}</td><td>${h.type}</td></tr>`).join("");
+            document.getElementById("holidayPreviewWrap").style.display = "block";
+            document.getElementById("saveHolidaysBtn").disabled = parsedHolidays.length === 0;
+        }
+        async function saveUploadedHolidays() {
+            const res = await fetch("/upload_holidays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ holidays: parsedHolidays }) });
+            const data = await res.json();
+            if (data.status === "ok") { alert(`Saved ${data.inserted} holiday(s)!`); window.location.hash = "#leave"; window.location.reload(); }
+            else { alert(data.error || "Save failed"); }
+        }
+
+        let activeCheckInTime = null, timerInterval = null, isCheckedIn = false;
+        function renderClock(totalSecs) {
+            const hEl = document.getElementById("hrs"), mEl = document.getElementById("mins"), sEl = document.getElementById("secs");
+            if (hEl) hEl.innerText = String(Math.floor(totalSecs / 3600)).padStart(2, "0");
+            if (mEl) mEl.innerText = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, "0");
+            if (sEl) sEl.innerText = String(totalSecs % 60).padStart(2, "0");
+        }
+        function tick() { renderClock(baseSecsToday + (activeCheckInTime ? Math.max(0, Math.floor((new Date() - activeCheckInTime) / 1000)) : 0)); }
+        function syncButtons(checkedIn) {
+            ["checkBtn", "reminderCheckBtn", "attCheckBtn"].forEach(id => {
+                const b = document.getElementById(id);
+                if (b) { b.innerText = checkedIn ? "Check-out" : "Check-in"; b.classList.toggle("checked-in", checkedIn); }
+            });
+            const lbl = document.getElementById("statusLabel");
+            if (lbl) { lbl.innerText = checkedIn ? "Checked In" : "Checked Out"; lbl.classList.toggle("in", checkedIn); }
+        }
+        function startUI(isoTime) { isCheckedIn = true; activeCheckInTime = new Date(isoTime); syncButtons(true); tick(); timerInterval = setInterval(tick, 1000); }
+        function stopUI(updatedTotalSecs) { isCheckedIn = false; clearInterval(timerInterval); activeCheckInTime = null; baseSecsToday = updatedTotalSecs; renderClock(baseSecsToday); syncButtons(false); }
+        async function toggleCheckIn() {
+            if (isOnLeaveToday) return;
+            const res = await fetch(isCheckedIn ? "/checkout" : "/checkin", { method: "POST" });
+            const data = await res.json();
+            if (data.status === "checked_in") startUI(data.check_in);
+            if (data.status === "checked_out") stopUI(data.total_today_secs);
+        }
+        if (!isOnLeaveToday) {
+            renderClock(baseSecsToday);
+            if (activeIso) startUI(activeIso);
+            else if (baseSecsToday > 0 && document.getElementById("statusLabel")) document.getElementById("statusLabel").innerText = "Checked Out";
+        }
+
+        function filterRows(listId, filterVal) {
+            document.querySelectorAll(`#${listId} .leave-row`).forEach(r => { r.style.display = (filterVal === "all" || r.dataset.kind === filterVal) ? "grid" : "none"; });
+        }
+        function openLeaveModal() { document.getElementById("leaveModal").classList.add("open"); }
+        function closeLeaveModal() { document.getElementById("leaveModal").classList.remove("open"); }
+
+        function onLeaveTypeChange() {
+            const ltype = document.getElementById("leaveTypeSelect").value;
+            const rhRow = document.getElementById("rhPickerRow");
+            const startInput = document.getElementById("startDate");
+            const endInput = document.getElementById("endDate");
+            const rhSel = document.getElementById("rhHolidaySelect");
+
+            if (ltype === "Optional Holidays") {
+                rhRow.style.display = "grid";
+                startInput.removeAttribute("max");
+                endInput.removeAttribute("max");
+                startInput.readOnly = true;
+                endInput.readOnly = true;
+                if (rhSel.value) selectRestrictedHolidayDate();
+                else {
+                    startInput.value = "";
+                    endInput.value = "";
+                }
+            } else {
+                rhRow.style.display = "none";
+                startInput.max = monthEndIso;
+                endInput.max = monthEndIso;
+                startInput.readOnly = false;
+                endInput.readOnly = false;
+            }
+            updateLeaveCalc();
+        }
+
+        function selectRestrictedHolidayDate() {
+            const rhSel = document.getElementById("rhHolidaySelect");
+            const opt = rhSel.options[rhSel.selectedIndex];
+            const startInput = document.getElementById("startDate");
+            const endInput = document.getElementById("endDate");
+            const reasonInput = document.getElementById("leaveReasonInput");
+
+            if (rhSel.value) {
+                startInput.value = rhSel.value;
+                endInput.value = rhSel.value;
+                if (opt && opt.dataset.name) {
+                    reasonInput.value = `Restricted Holiday: ${opt.dataset.name}`;
+                }
+            } else {
+                startInput.value = "";
+                endInput.value = "";
+            }
+            updateLeaveCalc();
+        }
+
+        function updateLeaveCalc() {
+            const ltype = document.getElementById("leaveTypeSelect").value;
+            const startInput = document.getElementById("startDate");
+            const endInput = document.getElementById("endDate");
+            const sVal = startInput.value;
+            const eVal = endInput.value;
+            const breakdown = document.getElementById("dayBreakdown");
+            const dayType = document.getElementById("dayTypeSelect").value;
+            const halfSel = document.getElementById("halfSessionSelect");
+            const errBox = document.getElementById("dateErrorMsg");
+            const submitBtn = document.getElementById("submitLeaveBtn");
+
+            if (sVal) { endInput.min = sVal; if (!eVal) endInput.value = sVal; }
+            const avail = leaveBalances[ltype] ?? 0;
+            document.getElementById("availBal").innerText = avail;
+
+            const finalEnd = endInput.value;
+            if (sVal && finalEnd) {
+                if (sVal < todayIso || finalEnd < todayIso) {
+                    errBox.innerText = "Cannot apply leave for past dates.";
+                    errBox.style.display = "block";
+                    breakdown.style.display = "none";
+                    submitBtn.disabled = true;
+                    document.getElementById("currBook").innerText = "0";
+                    document.getElementById("afterBal").innerText = avail;
+                    return;
+                }
+
+                if (ltype !== "Optional Holidays" && (sVal > monthEndIso || finalEnd > monthEndIso)) {
+                    errBox.innerText = `Leave can only be applied within the current month (up to ${monthEndIso}).`;
+                    errBox.style.display = "block";
+                    breakdown.style.display = "none";
+                    submitBtn.disabled = true;
+                    document.getElementById("currBook").innerText = "0";
+                    document.getElementById("afterBal").innerText = avail;
+                    return;
+                }
+
+                const [sy, sm, sd] = sVal.split("-").map(Number);
+                const [ey, em, ed] = finalEnd.split("-").map(Number);
+                const startUTC = Date.UTC(sy, sm - 1, sd);
+                const endUTC = Date.UTC(ey, em - 1, ed);
+                if (endUTC < startUTC) {
+                    errBox.innerText = "End date cannot be earlier than Start date.";
+                    errBox.style.display = "block";
+                    breakdown.style.display = "none";
+                    submitBtn.disabled = true;
+                    document.getElementById("currBook").innerText = "0";
+                    document.getElementById("afterBal").innerText = avail;
+                    return;
+                }
+
+                let workingDays = 0;
+                const oneDayMs = 1000 * 60 * 60 * 24;
+                for (let t = startUTC; t <= endUTC; t += oneDayMs) {
+                    const dow = new Date(t).getUTCDay();
+                    if (dow !== 0 && dow !== 6) workingDays++;
+                }
+
+                if (workingDays === 0) {
+                    errBox.innerText = "Weekends (Saturday & Sunday) cannot be booked as leave.";
+                    errBox.style.display = "block";
+                    breakdown.style.display = "none";
+                    submitBtn.disabled = true;
+                    document.getElementById("currBook").innerText = "0";
+                    document.getElementById("afterBal").innerText = avail;
+                    return;
+                }
+
+                if (ltype === "Optional Holidays" && workingDays > avail) {
+                    errBox.innerText = "Insufficient Optional Holiday balance (maximum 5 per year).";
+                    errBox.style.display = "block";
+                    breakdown.style.display = "none";
+                    submitBtn.disabled = true;
+                    document.getElementById("currBook").innerText = "0";
+                    document.getElementById("afterBal").innerText = avail;
+                    return;
+                }
+
+                errBox.style.display = "none";
+                submitBtn.disabled = false;
+                breakdown.style.display = "block";
+                document.getElementById("selectedDateLabel").innerText = sVal === finalEnd ? sVal : `${sVal} to ${finalEnd} (excl. weekends)`;
+
+                let booking = workingDays;
+                if (workingDays === 1 && ltype !== "Optional Holidays") {
+                    document.getElementById("dayTypeSelect").disabled = false;
+                    if (dayType === "Half Day") { halfSel.style.display = "inline-block"; booking = 0.5; }
+                    else { halfSel.style.display = "none"; }
+                } else {
+                    document.getElementById("dayTypeSelect").value = "Full Day";
+                    document.getElementById("dayTypeSelect").disabled = true;
+                    halfSel.style.display = "none";
+                }
+
+                document.getElementById("totalDaysBadge").innerText = `${booking} Day(s)`;
+                document.getElementById("currBook").innerText = booking;
+                document.getElementById("afterBal").innerText = Math.max(0, Number((avail - booking).toFixed(2)));
+            } else {
+                errBox.style.display = "none";
+                submitBtn.disabled = false;
+                breakdown.style.display = "none";
+                document.getElementById("currBook").innerText = "0";
+                document.getElementById("afterBal").innerText = avail;
+            }
+        }
+    </script>
+</body>
+</html>

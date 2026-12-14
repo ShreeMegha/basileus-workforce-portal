@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create your Basileus Technologies account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .brand-lockup { display: inline-flex; align-items: center; gap: 10px; background: #070b14; padding: 8px 14px; border-radius: 10px; margin-bottom: 18px; }
+        .brand-text-wrap { display: flex; flex-direction: column; line-height: 1.05; }
+        .brand-main { font-size: 16px; font-weight: 800; letter-spacing: 1.4px; color: #1d9bf0; }
+        .brand-sub { font-size: 7.5px; letter-spacing: 3.2px; color: #cbd5e1; margin-top: 2px; border-top: 1px solid #c5a059; padding-top: 2px; }
+        .country-select { border: none; background: transparent; font-size: 13.5px; color: #0f172a; font-weight: 600; outline: none; cursor: pointer; padding-right: 6px; margin-right: 8px; border-right: 1px solid #cbd5e1; }
+    </style>
+</head>
+<body>
+    <div class="signup-card">
+        <div class="brand-lockup">
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="18" r="15" stroke="#1d9bf0" stroke-width="2" stroke-dasharray="4 3"/>
+                <path d="M10 14C14 10 22 10 26 14M9 19C14 15 22 15 27 19M11 24C15 21 21 21 25 24" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="13" cy="13" r="2" fill="#fff"/>
+                <circle cx="23" cy="18" r="2" fill="#fff"/>
+                <circle cx="16" cy="23" r="2" fill="#fff"/>
+            </svg>
+            <div class="brand-text-wrap">
+                <span class="brand-main">BASILEUS</span>
+                <span class="brand-sub">TECHNOLOGIES</span>
+            </div>
+        </div>
+
+        <h1>Create your Basileus Technologies account</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('signup') }}" method="POST">
+            <div class="row-inputs">
+                <div class="input-group">
+                    <input type="text" name="first_name" class="input-field" placeholder="First Name" required>
+                </div>
+                <div class="input-group">
+                    <input type="text" name="last_name" class="input-field" placeholder="Last Name" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="phone-wrapper">
+                    <select name="country_code" class="country-select" required>
+                        <option value="+91" selected>🇮🇳 +91</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+44">🇬🇧 +44</option>
+                        <option value="+971">🇦🇪 +971</option>
+                        <option value="+65">🇸🇬 +65</option>
+                        <option value="+61">🇦🇺 +61</option>
+                        <option value="+49">🇩🇪 +49</option>
+                        <option value="+81">🇯🇵 +81</option>
+                    </select>
+                    <input type="tel" name="mobile" placeholder="Mobile Number" pattern="[0-9]{7,15}" title="Enter valid mobile number" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <input type="email" name="email" class="input-field" placeholder="Email Address" required>
+            </div>
+
+            <div class="input-group">
+                <input type="password" name="password" id="signupPassword" class="input-field" placeholder="Password" minlength="6" required>
+                <span class="eye-toggle" onclick="togglePassword()">👁</span>
+            </div>
+
+            <div class="input-group">
+                <select name="role" class="input-field" required>
+                    <option value="Employee">Employee</option>
+                    <option value="Supervisor">Supervisor</option>
+                    <option value="Manager">Manager</option>
+                </select>
+            </div>
+
+            <p class="dc-note">Your data will be stored in the INDIA data center, as you are in India.</p>
+
+            <label class="checkbox-row">
+                <input type="checkbox" required checked>
+                <span>I agree to the <a href="#">Terms of service</a> and <a href="#">Privacy policies</a> of Basileus Technologies</span>
+            </label>
+
+            <button type="submit" class="btn-primary">Sign up</button>
+        </form>
+
+        <p class="bottom-link">Already have an account? <a href="{{ url_for('signin') }}" class="blue-link">Sign in</a></p>
+    </div>
+
+    <script>
+        function togglePassword() {
+            const pw = document.getElementById("signupPassword");
+            pw.type = pw.type === "password" ? "text" : "password";
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - Basileus Technologies</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { min-height: 100vh; background: radial-gradient(circle at top left, #e0ecff 0%, #f4f7fb 45%, #e8eef7 100%); display: flex; justify-content: center; align-items: center; padding: 20px; color: #0f172a; }
+        .auth-wrapper { width: 100%; max-width: 940px; min-height: 550px; background: #ffffff; border-radius: 20px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12); display: grid; grid-template-columns: 1.05fr 0.95fr; overflow: hidden; }
+
+        .left-panel { padding: 44px 48px; display: flex; flex-direction: column; justify-content: center; }
+        .top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+        .brand-lockup { display: flex; align-items: center; gap: 10px; background: #070b14; padding: 8px 14px; border-radius: 10px; }
+        .brand-text-wrap { display: flex; flex-direction: column; line-height: 1.05; }
+        .brand-main { font-size: 16px; font-weight: 800; letter-spacing: 1.4px; color: #1d9bf0; }
+        .brand-sub { font-size: 7.5px; letter-spacing: 3.2px; color: #cbd5e1; margin-top: 2px; border-top: 1px solid #c5a059; padding-top: 2px; }
+        .smart-chip { background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; font-size: 11.5px; font-weight: 600; padding: 7px 14px; border-radius: 20px; }
+        .left-panel h1 { font-size: 28px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+        .subtitle { font-size: 14px; color: #64748b; margin-bottom: 24px; }
+        .alert { padding: 11px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+        .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .alert-success { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .role-label { font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 8px; display: block; }
+        .role-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+        .role-card { border: 1.5px solid #e2e8f0; background: #f8fafc; border-radius: 12px; padding: 10px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; }
+        .role-card.active { border-color: #2563eb; background: #eff6ff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14); }
+        .role-icon { width: 30px; height: 30px; border-radius: 8px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .role-card.active .role-icon { background: #2563eb; color: #fff; }
+        .role-info strong { display: block; font-size: 12.5px; color: #0f172a; }
+        .role-info span { font-size: 10.5px; color: #64748b; }
+        .input-group { margin-bottom: 16px; }
+        .input-field { width: 100%; height: 48px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 0 16px; font-size: 14px; color: #0f172a; outline: none; }
+        .input-field:focus { background: #fff; border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12); }
+        .user-pill { display: inline-flex; align-items: center; gap: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; margin-bottom: 16px; }
+        .change-link { color: #2563eb; cursor: pointer; font-weight: 700; }
+        .btn-primary { width: 100%; height: 48px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
+        .bottom-link { margin-top: 26px; font-size: 13.5px; color: #64748b; text-align: center; }
+        .bottom-link a { color: #2563eb; font-weight: 600; text-decoration: none; }
+
+        .right-panel { position: relative; background: linear-gradient(155deg, #070b14 0%, #0f172a 55%, #172554 100%); color: #fff; padding: 44px 36px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; overflow: hidden; }
+        .orb { position: absolute; border-radius: 50%; filter: blur(65px); opacity: 0.35; pointer-events: none; }
+        .orb-1 { width: 220px; height: 220px; background: #1d9bf0; top: -60px; right: -50px; }
+        .orb-2 { width: 180px; height: 180px; background: #c5a059; bottom: -50px; left: -40px; }
+        .company-center { position: relative; z-index: 2; margin: auto 0; display: flex; flex-direction: column; align-items: center; }
+        .logo-emblem { width: 84px; height: 84px; border-radius: 22px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; margin-bottom: 22px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+        .company-title { font-size: 28px; font-weight: 800; letter-spacing: 3px; color: #1d9bf0; margin-bottom: 6px; }
+        .company-sub { font-size: 11px; letter-spacing: 5.5px; color: #e2e8f0; padding-top: 8px; border-top: 1.5px solid #c5a059; margin-bottom: 22px; }
+        .company-tagline { font-size: 14px; color: #94a3b8; line-height: 1.6; max-width: 280px; }
+        .right-footer { position: relative; z-index: 2; width: 100%; font-size: 11.5px; color: #64748b; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 14px; display: flex; justify-content: space-between; }
+
+        @media (max-width: 820px) { .auth-wrapper { grid-template-columns: 1fr; max-width: 460px; } .right-panel { display: none; } .left-panel { padding: 36px 28px; } }
+    </style>
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="left-panel">
+            <div class="top-row">
+                <div class="brand-lockup">
+                    <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                        <circle cx="18" cy="18" r="15" stroke="#1d9bf0" stroke-width="2" stroke-dasharray="4 3"/>
+                        <path d="M10 14C14 10 22 10 26 14M9 19C14 15 22 15 27 19M11 24C15 21 21 21 25 24" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="13" cy="13" r="2" fill="#fff"/>
+                        <circle cx="23" cy="18" r="2" fill="#fff"/>
+                        <circle cx="16" cy="23" r="2" fill="#fff"/>
+                    </svg>
+                    <div class="brand-text-wrap">
+                        <span class="brand-main">BASILEUS</span>
+                        <span class="brand-sub">TECHNOLOGIES</span>
+                    </div>
+                </div>
+                <div class="smart-chip">✦ Portal</div>
+            </div>
+
+            <h1>Welcome back</h1>
+            <p class="subtitle">Sign in to access the Basileus Technologies Portal</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <div id="jsError" class="alert alert-error" style="display:none;"></div>
+
+            <form action="{{ url_for('signin') }}" method="POST" id="signinForm">
+                <input type="hidden" name="role" id="roleInput" value="Employee">
+                <div id="step1">
+                    <span class="role-label">Select your portal role</span>
+                    <div class="role-toggle">
+                        <div class="role-card active" id="cardEmployee" onclick="selectRole('Employee')">
+                            <div class="role-icon">👤</div>
+                            <div class="role-info"><strong>Employee</strong><span>Staff</span></div>
+                        </div>
+                        <div class="role-card" id="cardSupervisor" onclick="selectRole('Supervisor')">
+                            <div class="role-icon">🛡️</div>
+                            <div class="role-info"><strong>Supervisor</strong><span>Lead</span></div>
+                        </div>
+                        <div class="role-card" id="cardManager" onclick="selectRole('Manager')">
+                            <div class="role-icon">💼</div>
+                            <div class="role-info"><strong>Manager</strong><span>Admin</span></div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" name="identifier" id="identifier" class="input-field" placeholder="Email address or mobile number" required>
+                    </div>
+                    <button type="button" class="btn-primary" onclick="verifyUser()">Next →</button>
+                </div>
+
+                <div id="step2" style="display:none;">
+                    <div class="user-pill">
+                        <span id="displayUser"></span>
+                        <span class="change-link" onclick="goBack()">Change</span>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" name="password" id="loginPassword" class="input-field" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Sign in to Portal</button>
+                </div>
+            </form>
+
+            <p class="bottom-link">Don't have an account? <a href="{{ url_for('signup') }}">Sign up now</a></p>
+        </div>
+
+        <div class="right-panel">
+            <div class="orb orb-1"></div>
+            <div class="orb orb-2"></div>
+            <div class="company-center">
+                <div class="logo-emblem">
+                    <svg width="48" height="48" viewBox="0 0 36 36" fill="none">
+                        <circle cx="18" cy="18" r="15" stroke="#1d9bf0" stroke-width="2" stroke-dasharray="4 3"/>
+                        <path d="M10 14C14 10 22 10 26 14M9 19C14 15 22 15 27 19M11 24C15 21 21 21 25 24" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="13" cy="13" r="2" fill="#fff"/>
+                        <circle cx="23" cy="18" r="2" fill="#fff"/>
+                        <circle cx="16" cy="23" r="2" fill="#fff"/>
+                    </svg>
+                </div>
+                <div class="company-title">BASILEUS</div>
+                <div class="company-sub">TECHNOLOGIES</div>
+                <p class="company-tagline">Innovating with purpose. Empowering our people every day.</p>
+            </div>
+            <div class="right-footer">
+                <span>© 2026 Basileus Technologies</span>
+                <span>Workforce Portal</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectRole(role) {
+            document.getElementById("roleInput").value = role;
+            document.getElementById("cardEmployee").classList.toggle("active", role === "Employee");
+            document.getElementById("cardSupervisor").classList.toggle("active", role === "Supervisor");
+            document.getElementById("cardManager").classList.toggle("active", role === "Manager");
+        }
+        async function verifyUser() {
+            const identifier = document.getElementById("identifier").value.trim();
+            const role = document.getElementById("roleInput").value;
+            const errorBox = document.getElementById("jsError");
+            errorBox.style.display = "none";
+            if (!identifier) { errorBox.innerText = "Please enter your email address or mobile number."; errorBox.style.display = "block"; return; }
+            const res = await fetch("/check_user", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, role }) });
+            const data = await res.json();
+            if (data.exists) {
+                document.getElementById("displayUser").innerText = `${data.email} • ${role}`;
+                document.getElementById("step1").style.display = "none";
+                document.getElementById("step2").style.display = "block";
+                document.getElementById("loginPassword").focus();
+            } else {
+                errorBox.innerText = data.message;
+                errorBox.style.display = "block";
+            }
+        }
+        function goBack() {
+            document.getElementById("step2").style.display = "none";
+            document.getElementById("step1").style.display = "block";
+        }
+    </script>
+</body>
+</html>
