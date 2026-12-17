@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1c274c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Basileus Portal">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
     <title>Basileus Technologies - Workforce Portal</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -312,11 +319,173 @@
         body.dark-mode .std-format-box { background-color: #0f172a; border-color: #334155; color: #cbd5e1; }
         body.dark-mode .std-col-chip { background-color: #1e3a8a; color: #bae6fd; }
 
+        /* ==================== MOBILE & PWA COMPONENTS ==================== */
+        .table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .table-scroll .data-table { min-width: 620px; }
+        .table-scroll .cal-grid { min-width: 640px; }
+
+        .offline-banner {
+            display: none;
+            background: #dc2626;
+            color: #fff;
+            text-align: center;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 1200;
+        }
+        .offline-banner.show { display: block; }
+
+        /* Mobile Bottom Navigation Bar (Hidden on Desktop) */
+        .mobile-nav { display: none; }
+        .mobile-drawer-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 1100;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .mobile-drawer-overlay.open { display: flex; }
+        .mobile-drawer {
+            width: 100%;
+            max-width: 520px;
+            background: #fff;
+            border-radius: 18px 18px 0 0;
+            padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .drawer-handle { width: 42px; height: 4px; background: #cbd5e1; border-radius: 4px; margin: 0 auto 14px; }
+        .drawer-title { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 10px; }
+        .drawer-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .drawer-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            min-height: 46px;
+            border-radius: 10px;
+            background: #f3f5f8;
+            color: #1f2937;
+            text-decoration: none;
+            border: 1px solid #e5e7eb;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+        }
+        .drawer-item.danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+        body.dark-mode .mobile-nav { background-color: #0f172a; border-top-color: #1e293b; }
+        body.dark-mode .m-nav-btn { color: #94a3b8; }
+        body.dark-mode .m-nav-btn.active { color: #38bdf8; }
+        body.dark-mode .mobile-drawer { background-color: #1e293b; color: #f8fafc; }
+        body.dark-mode .drawer-title { color: #f8fafc; }
+        body.dark-mode .drawer-item { background-color: #0f172a; border-color: #334155; color: #e2e8f0; }
+        body.dark-mode .drawer-item.danger { background-color: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+
         @media (max-width: 960px) {
-            .home-grid, .leave-cards, .modal-body, .timeline-grid, .dept-cards-grid, .att-row-card { grid-template-columns: 1fr; }
-            .schedule-body { margin-left: 0; }
-            .shift-strip, .timeline-grid { width: 100%; }
+            body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
             .sidebar { display: none; }
+            .topbar {
+                height: auto;
+                min-height: calc(54px + env(safe-area-inset-top));
+                padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+                position: sticky;
+                top: 0;
+                z-index: 900;
+                gap: 8px;
+            }
+            .top-nav { gap: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+            .top-nav::-webkit-scrollbar { display: none; }
+            .top-link { white-space: nowrap; font-size: 13px; padding: 6px 0; }
+            .topbar .btn-top { display: none; }
+            .theme-btn { padding: 7px 10px; font-size: 12px; min-height: 36px; }
+            .plus-btn { width: 36px; height: 36px; font-size: 20px; }
+
+            .subbar { padding: 0 14px; }
+            .subbar-tabs { gap: 16px; }
+            .subtab { padding: 12px 2px; font-size: 13px; }
+            .content { padding: 14px 12px 24px; gap: 14px; }
+            .card { padding: 14px; }
+
+            .home-grid, .modal-body, .dept-cards-grid { grid-template-columns: 1fr; }
+            .leave-cards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .timeline-grid { grid-template-columns: repeat(7, minmax(76px, 1fr)); overflow-x: auto; padding-bottom: 6px; width: 100%; }
+            .schedule-body { margin-left: 0; }
+            .shift-strip { width: 100%; }
+
+            .reminder-card, .approval-item, .att-shift-card, .dept-filter-bar { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .app-actions { width: 100%; }
+            .app-actions form { flex: 1; }
+            .app-actions button { width: 100%; min-height: 40px; }
+            .att-shift-card .f-input { max-width: 100% !important; width: 100%; }
+            .att-shift-card .btn-checkin, .reminder-card .btn-checkin { width: 100% !important; min-height: 44px; }
+            .att-row-card { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+            .att-bar-wrap { grid-column: 1 / -1; }
+
+            .leave-bar, .att-top-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+            .date-range-pill { justify-content: space-between; width: 100%; min-height: 40px; }
+            .leave-actions { flex-wrap: wrap; justify-content: space-between; }
+            .leave-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 4px; }
+
+            /* Fixed Mobile Bottom Bar */
+            .mobile-nav {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background: #ffffff;
+                border-top: 1px solid #e5e7eb;
+                padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+                z-index: 950;
+                box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+            }
+            .m-nav-btn {
+                background: none;
+                border: none;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                min-height: 48px;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: #6b7280;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .m-nav-btn .m-ic { font-size: 18px; line-height: 1; }
+            .m-nav-btn.active { color: #1d8cf8; }
+
+            /* Touch-friendly Inputs & Bottom-Sheet Modals */
+            .f-input, .filter-select { font-size: 16px; min-height: 44px; }
+            .btn-blue, .btn-amber, .btn-cancel, .btn-checkin, .btn-approve, .btn-reject { min-height: 42px; }
+            .modal-overlay { align-items: flex-end; }
+            .modal-box {
+                width: 100%;
+                max-width: 100% !important;
+                max-height: 92vh;
+                border-radius: 16px 16px 0 0;
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            .modal-body { padding: 14px; gap: 12px; }
+            .f-row { grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
+            .date-pair { grid-template-columns: 1fr; }
+            .day-breakdown { margin-left: 0; }
+            .day-breakdown-row { flex-wrap: wrap; }
+            .modal-foot { justify-content: space-between; }
+            .modal-foot button { flex: 1; }
+            #empManualPane div[style*="margin-left:142px"],
+            #holManualPane div[style*="margin-left:142px"],
+            #profileSection div[style*="margin-left:142px"],
+            #dateErrorMsg { margin-left: 0 !important; }
         }
     </style>
 </head>
@@ -354,6 +523,7 @@
     </aside>
 
     <div class="main">
+        <div id="offlineBanner" class="offline-banner">You are offline. Changes cannot be saved until your connection returns.</div>
         <header class="topbar">
             <div class="top-nav">
                 <span class="top-link active" id="topHome" onclick="switchPage('home')">My Space</span>
@@ -1539,6 +1709,33 @@
     </div>
     {% endif %}
 
+    <!-- ==================== MOBILE BOTTOM NAVIGATION & MORE DRAWER ==================== -->
+    <nav class="mobile-nav" aria-label="Mobile Navigation">
+        <button type="button" class="m-nav-btn active" id="mNavHome" onclick="switchPage('home')"><span class="m-ic">🏠</span><span>Home</span></button>
+        <button type="button" class="m-nav-btn" id="mNavLeave" onclick="switchPage('leave')"><span class="m-ic">☂</span><span>Leave</span></button>
+        <button type="button" class="m-nav-btn" id="mNavAttendance" onclick="switchPage('attendance')"><span class="m-ic">📅</span><span>Attendance</span></button>
+        <button type="button" class="m-nav-btn" id="mNavTeam" onclick="switchPage('team')"><span class="m-ic">👥</span><span>Team</span></button>
+        <button type="button" class="m-nav-btn" id="mNavMore" onclick="openMobileDrawer()"><span class="m-ic">☰</span><span>More</span></button>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobileDrawer" onclick="if(event.target===this) closeMobileDrawer()">
+        <div class="mobile-drawer">
+            <div class="drawer-handle"></div>
+            <div class="drawer-title">More Options</div>
+            <div class="drawer-grid">
+                <button type="button" class="drawer-item" onclick="closeMobileDrawer(); switchPage('org')">🏢 Organization</button>
+                <button type="button" class="drawer-item" onclick="closeMobileDrawer(); switchPage('holidays')">📅 Holidays</button>
+                <button type="button" class="drawer-item" onclick="closeMobileDrawer(); switchPage('profile')">👤 Profile</button>
+                <button type="button" class="drawer-item" onclick="toggleTheme(); closeMobileDrawer()">🌓 Switch Theme</button>
+                {% if role == 'Supervisor' %}
+                <a href="{{ url_for('export_csv') }}" class="drawer-item">⬇ Attendance CSV</a>
+                <a href="{{ url_for('export_excel') }}" class="drawer-item">⬇ Attendance Excel</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}" class="drawer-item danger">🚪 Sign Out</a>
+            </div>
+        </div>
+    </div>
+
     <script>
         function applyTheme(theme) {
             const isDark = theme === "dark";
@@ -1616,7 +1813,29 @@
             document.getElementById("attendanceSubbar").style.display = page === "attendance" ? "flex" : "none";
             document.getElementById("teamSubbar").style.display = page === "team" ? "flex" : "none";
             document.getElementById("orgSubbar").style.display = page === "org" ? "flex" : "none";
+
+            const mNavMap = { home: "mNavHome", leave: "mNavLeave", attendance: "mNavAttendance", team: "mNavTeam" };
+            ["mNavHome", "mNavLeave", "mNavAttendance", "mNavTeam", "mNavMore"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove("active");
+            });
+            const mActive = document.getElementById(mNavMap[page] || "mNavMore");
+            if (mActive) mActive.classList.add("active");
+
+            const topMap = { home: "topHome", team: "topTeam", org: "topOrg", holidays: "topHolidays" };
+            Object.values(topMap).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove("active");
+            });
+            if (topMap[page]) {
+                const tEl = document.getElementById(topMap[page]);
+                if (tEl) tEl.classList.add("active");
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
+
+        function openMobileDrawer() { document.getElementById("mobileDrawer").classList.add("open"); }
+        function closeMobileDrawer() { document.getElementById("mobileDrawer").classList.remove("open"); }
         const h = window.location.hash.replace("#", "");
         if (h === "team-space") {
             switchPage("team");
@@ -2150,6 +2369,32 @@
                 document.getElementById("currBook").innerText = "0";
                 document.getElementById("afterBal").innerText = avail;
             }
+        }
+
+        // Auto-wrap data tables and calendars for smooth touch scrolling on mobile
+        document.querySelectorAll(".data-table, .cal-grid").forEach(el => {
+            if (!el.parentElement.classList.contains("table-scroll")) {
+                const wrap = document.createElement("div");
+                wrap.className = "table-scroll";
+                el.parentNode.insertBefore(wrap, el);
+                wrap.appendChild(el);
+            }
+        });
+
+        // Live Online / Offline Banner
+        function syncNetworkState() {
+            const banner = document.getElementById("offlineBanner");
+            if (banner) banner.classList.toggle("show", !navigator.onLine);
+        }
+        window.addEventListener("online", syncNetworkState);
+        window.addEventListener("offline", syncNetworkState);
+        syncNetworkState();
+
+        // Register PWA Service Worker
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("/sw.js").catch(() => {});
+            });
         }
     </script>
 </body>

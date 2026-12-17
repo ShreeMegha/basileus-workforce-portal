@@ -2,7 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from werkzeug.middleware.proxy_fix import ProxyFix
 import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime, date, timedelta, time
+from datetime import datetime, date, timedelta, time, timezone
 import calendar
 import os
 import re
@@ -36,6 +36,21 @@ DB_CONFIG = {
     "password": os.getenv("DB_PASSWORD", "12345"),
     "database": os.getenv("DB_NAME", "zoho_auth_db")
 }
+
+# India Standard Time (UTC+05:30) helpers so cloud UTC servers stay synced with IST
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+def now_ist():
+    """Return current IST time as naive datetime for MySQL DATETIME columns."""
+    return datetime.now(IST_TZ).replace(tzinfo=None)
+
+def today_ist():
+    """Return current calendar date in IST."""
+    return now_ist().date()
+
+def iso_ist(dt):
+    """Format a naive IST datetime with explicit +05:30 offset for JS Date parsing."""
+    return dt.replace(tzinfo=IST_TZ).isoformat() if dt else ""
 
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", "your_company_email@gmail.com")
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "your_16_char_app_password")
@@ -322,7 +337,7 @@ def dashboard():
     if "user_id" not in session:
         return redirect(url_for("signin"))
 
-    today = date.today()
+    today = today_ist()
     last_day_num = calendar.monthrange(today.year, today.month)[1]
     month_end_iso = date(today.year, today.month, last_day_num).strftime("%Y-%m-%d")
 
@@ -394,7 +409,7 @@ def dashboard():
         (session["user_id"], today)
     )
     active_row = cursor.fetchone()
-    active_checkin_iso = active_row["check_in"].isoformat() if active_row else ""
+    active_checkin_iso = iso_ist(active_row["check_in"]) if active_row else ""
 
     # C. Weekly Work Schedule & Attendance Summary
     # - Company Holidays: Office shuts down for all employees (status = Company Holiday)
@@ -870,7 +885,7 @@ def dashboard():
 def avail_restricted_holiday(holiday_id):
     if "user_id" not in session:
         return redirect(url_for("signin"))
-    today = date.today()
+    today = today_ist()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
@@ -1308,7 +1323,7 @@ def upload_employees():
 def add_holiday_manual():
     if "user_id" not in session or session.get("user_role") != "Supervisor":
         return "Access Denied: Supervisors only.", 403
-    today = date.today()
+    today = today_ist()
     h_name = request.form.get("holiday_name", "").strip()
     h_date_str = request.form.get("holiday_date", "").strip()
     h_type = request.form.get("holiday_type", "Company Holiday").strip() or "Company Holiday"
@@ -1395,7 +1410,7 @@ def upload_holidays():
 def edit_holiday(holiday_id):
     if "user_id" not in session or session.get("user_role") != "Supervisor":
         return "Access Denied", 403
-    today = date.today()
+    today = today_ist()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT holiday_date FROM holidays WHERE id = %s", (holiday_id,))
@@ -1426,7 +1441,7 @@ def edit_holiday(holiday_id):
 def delete_holiday(holiday_id):
     if "user_id" not in session or session.get("user_role") != "Supervisor":
         return "Access Denied", 403
-    today = date.today()
+    today = today_ist()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT holiday_date FROM holidays WHERE id = %s", (holiday_id,))
@@ -1473,20 +1488,29 @@ def calendar_sync():
 def checkin():
     if "user_id" not in session:
         return jsonify({"error": "Unauthorized"}), 401
-    now = datetime.now()
+    now = now_ist()
     conn = get_db_connection()
-    cursor = conn.cursor()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute(
+        "SELECT id, check_in FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NULL ORDER BY id DESC LIMIT 1",
+        (session["user_id"], now.date())
+    )
+    existing = cursor.fetchone()
+    if existing:
+        cursor.close()
+        conn.close()
+        return jsonify({"status": "checked_in", "check_in": iso_ist(existing["check_in"])})
     cursor.execute("INSERT INTO attendance (user_id, work_date, check_in) VALUES (%s, %s, %s)", (session["user_id"], now.date(), now))
     conn.commit()
     cursor.close()
     conn.close()
-    return jsonify({"status": "checked_in", "check_in": now.isoformat()})
+    return jsonify({"status": "checked_in", "check_in": iso_ist(now)})
 
 @app.route("/checkout", methods=["POST"])
 def checkout():
     if "user_id" not in session:
         return jsonify({"error": "Unauthorized"}), 401
-    now = datetime.now()
+    now = now_ist()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT id, check_in FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NULL ORDER BY id DESC LIMIT 1", (session["user_id"], now.date()))
@@ -1509,7 +1533,7 @@ def checkout():
 def apply_leave():
     if "user_id" not in session:
         return redirect(url_for("signin"))
-    today = date.today()
+    today = today_ist()
     last_day = date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
 
     leave_type = request.form.get("leave_type")
@@ -1600,7 +1624,7 @@ def apply_leave():
 def cancel_leave(leave_id):
     if "user_id" not in session:
         return redirect(url_for("signin"))
-    today = date.today()
+    today = today_ist()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     cursor.execute(
@@ -1667,7 +1691,7 @@ def export_csv():
                     r["last_out"].strftime("%Y-%m-%d %I:%M:%S %p") if r["last_out"] else "Active",
                     format_hms(r["total_secs"])])
     out.seek(0)
-    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=Basileus_Attendance_{date.today()}.csv"})
+    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=Basileus_Attendance_{today_ist()}.csv"})
 
 @app.route("/export_excel")
 def export_excel():
@@ -1687,7 +1711,7 @@ def export_excel():
     wb.save(bio)
     bio.seek(0)
     return Response(bio.getvalue(), mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f"attachment; filename=Basileus_Attendance_{date.today()}.xlsx"})
+                    headers={"Content-Disposition": f"attachment; filename=Basileus_Attendance_{today_ist()}.xlsx"})
 
 def fetch_leave_report():
     conn = get_db_connection()
@@ -1715,7 +1739,7 @@ def export_leave_csv():
                     str(r["end_date"]), r["day_type"], r["half_session"] or "-", float(r["total_days"]),
                     r["reason"] or "-", r["status"], r["created_at"].strftime("%Y-%m-%d %I:%M %p") if r["created_at"] else ""])
     out.seek(0)
-    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=Basileus_Leave_Report_{date.today()}.csv"})
+    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=Basileus_Leave_Report_{today_ist()}.csv"})
 
 @app.route("/export_leave_excel")
 def export_leave_excel():
@@ -1734,7 +1758,7 @@ def export_leave_excel():
     wb.save(bio)
     bio.seek(0)
     return Response(bio.getvalue(), mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f"attachment; filename=Basileus_Leave_Report_{date.today()}.xlsx"})
+                    headers={"Content-Disposition": f"attachment; filename=Basileus_Leave_Report_{today_ist()}.xlsx"})
 
 @app.route("/logout")
 def logout():
