@@ -1,4 +1,5 @@
 Flask
+gunicorn
 mysql-connector-python
 Werkzeug
 openpyxl

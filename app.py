@@ -1,4 +1,5 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
 import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, date, timedelta, time
@@ -18,10 +19,19 @@ from email.message import EmailMessage
 from openpyxl import Workbook, load_workbook
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = os.getenv("SECRET_KEY", "basileus_technologies_secret_key")
+
+# Mobile & Cloud HTTPS Session Configuration
+IS_PRODUCTION = os.getenv("IS_PRODUCTION", "false").lower() == "true"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
 
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
+    "port": int(os.getenv("DB_PORT", 3306)),
     "user": os.getenv("DB_USER", "root"),
     "password": os.getenv("DB_PASSWORD", "12345"),
     "database": os.getenv("DB_NAME", "zoho_auth_db")
@@ -155,6 +165,22 @@ def send_encashment_email(to_email, emp_name, balance):
 def home():
     return redirect(url_for("signin"))
 
+# PWA Manifest, Service Worker (Root Scope) & Offline Fallback
+@app.route("/manifest.json")
+def pwa_manifest():
+    return send_from_directory("static", "manifest.json", mimetype="application/manifest+json")
+
+@app.route("/sw.js")
+def pwa_sw():
+    resp = send_from_directory("static", "sw.js", mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+@app.route("/offline")
+def offline_page():
+    return render_template("offline.html")
+
 # 1. SIGN UP
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
@@ -225,6 +251,7 @@ def signin():
         cursor.close()
         conn.close()
         if user and check_password_hash(user["password_hash"], password):
+            session.permanent = True
             session["user_id"] = user["id"]
             session["user_name"] = f"{user['first_name']} {user['last_name']}"
             session["user_initials"] = f"{user['first_name'][0]}{user['last_name'][0]}".upper()
@@ -1715,4 +1742,5 @@ def logout():
     return redirect(url_for("signin"))
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.getenv("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=not IS_PRODUCTION)
