@@ -397,7 +397,8 @@ def dashboard():
         else f"On {get_leave_for_date(today)} • Active"
     )
 
-    # B. Today's accumulated seconds & active check-in
+    # B. Today's accumulated seconds & active check-in (calculated strictly per logged-in user in IST)
+    now_dt = now_ist()
     cursor.execute(
         "SELECT COALESCE(SUM(duration_seconds), 0) AS prev_secs FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NOT NULL",
         (session["user_id"], today)
@@ -409,6 +410,8 @@ def dashboard():
         (session["user_id"], today)
     )
     active_row = cursor.fetchone()
+    is_checked_in = bool(active_row)
+    active_elapsed_secs = max(0, int((now_dt - active_row["check_in"]).total_seconds())) if active_row else 0
     active_checkin_iso = iso_ist(active_row["check_in"]) if active_row else ""
 
     # C. Weekly Work Schedule & Attendance Summary
@@ -433,6 +436,8 @@ def dashboard():
         )
         att_r = cursor.fetchone()
         total_s = int(att_r["total_s"])
+        if d == today and is_checked_in:
+            total_s += active_elapsed_secs
         first_in = att_r["first_in"]
         last_out = att_r["last_out"]
 
@@ -525,7 +530,8 @@ def dashboard():
         wd = ar["work_date"]
         if get_leave_for_date(wd) or wd in company_holiday_map:
             continue
-        hrs_txt = format_hm(int(ar["total_s"])) if int(ar["total_s"]) > 0 else "Active"
+        cal_secs = int(ar["total_s"]) + (active_elapsed_secs if (wd == today and is_checked_in) else 0)
+        hrs_txt = format_hm(cal_secs) if cal_secs > 0 else "Active"
         att_calendar_events.append({
             "date": wd.strftime("%Y-%m-%d"),
             "title": f"Present ({hrs_txt})",
@@ -688,29 +694,39 @@ def dashboard():
          "icon_cls": "ic-pat", "icon": "PL", "info": build_booked_tooltip("Paternity Leave")}
     ]
 
-    # G. Leave Requests Table (Cancel enabled only for upcoming leaves)
+    # G. Leave Requests Table (All Supervisors can VIEW all employees' leaves; ONLY reporting supervisor or Manager can Approve/Reject)
     if session.get("user_role") in ("Supervisor", "Manager"):
         cursor.execute("""
-            SELECT l.*, u.first_name, u.last_name
-            FROM leave_requests l JOIN users u ON l.user_id = u.id
+            SELECT l.*, u.first_name, u.last_name, u.supervisor_id,
+                   CONCAT(sup.first_name, ' ', sup.last_name) AS supervisor_name
+            FROM leave_requests l
+            JOIN users u ON l.user_id = u.id
+            LEFT JOIN users sup ON u.supervisor_id = sup.id
             WHERE YEAR(l.start_date) = %s ORDER BY l.created_at DESC
         """, (selected_year,))
     else:
         cursor.execute("""
-            SELECT l.*, u.first_name, u.last_name
-            FROM leave_requests l JOIN users u ON l.user_id = u.id
+            SELECT l.*, u.first_name, u.last_name, u.supervisor_id,
+                   CONCAT(sup.first_name, ' ', sup.last_name) AS supervisor_name
+            FROM leave_requests l
+            JOIN users u ON l.user_id = u.id
+            LEFT JOIN users sup ON u.supervisor_id = sup.id
             WHERE l.user_id = %s AND YEAR(l.start_date) = %s ORDER BY l.created_at DESC
         """, (session["user_id"], selected_year))
 
     leave_requests_list = []
     for r in cursor.fetchall():
+        is_reporting_sup = (session.get("user_role") == "Supervisor" and r["supervisor_id"] == session["user_id"] and r["user_id"] != session["user_id"])
+        is_mgr_approver = (session.get("user_role") == "Manager" and r["user_id"] != session["user_id"])
         leave_requests_list.append({
             "id": r["id"], "status": r["status"], "emp_name": f"{r['first_name']} {r['last_name']}",
+            "supervisor_name": r["supervisor_name"] or "Unassigned",
             "leave_type": r["leave_type"], "pay_type": "Paid",
             "period": f"{r['start_date'].strftime('%d-%b-%Y')} - {r['end_date'].strftime('%d-%b-%Y')}",
             "days": f"{float(r['total_days']):g} Day(s)",
             "requested_on": r["created_at"].strftime("%d-%b-%Y") if r["created_at"] else "",
-            "can_cancel": (r["user_id"] == session["user_id"]) and (r["start_date"] >= today) and (r["status"] in ("Pending", "Approved", "Auto-Approved"))
+            "can_cancel": (r["user_id"] == session["user_id"]) and (r["start_date"] >= today) and (r["status"] in ("Pending", "Approved", "Auto-Approved")),
+            "can_approve": (r["status"] == "Pending") and (is_reporting_sup or is_mgr_approver)
         })
 
     # H. Regularization Requests
@@ -729,14 +745,16 @@ def dashboard():
 
     pending_regularizations = []
     if session.get("user_role") == "Supervisor":
+        # Strictly ONLY employees who report directly to this Supervisor
         cursor.execute("""
             SELECT r.*, u.first_name, u.last_name
             FROM regularizations r JOIN users u ON r.user_id = u.id
             WHERE r.final_status = 'Pending'
               AND r.supervisor_status = 'Pending'
-              AND (u.supervisor_id = %s OR u.supervisor_id IS NULL)
+              AND u.supervisor_id = %s
+              AND r.user_id != %s
             ORDER BY r.created_at ASC
-        """, (session["user_id"],))
+        """, (session["user_id"], session["user_id"]))
         pending_regularizations = cursor.fetchall()
     elif session.get("user_role") == "Manager":
         cursor.execute("""
@@ -744,21 +762,88 @@ def dashboard():
             FROM regularizations r JOIN users u ON r.user_id = u.id
             WHERE r.final_status = 'Pending'
               AND r.manager_status = 'Pending'
+              AND r.user_id != %s
             ORDER BY r.created_at ASC
-        """)
+        """, (session["user_id"],))
         pending_regularizations = cursor.fetchall()
+
+    # All-Employees Attendance Overview & Regularization Logs (View-Only for all Supervisors & Managers)
+    all_attendance_overview = []
+    all_team_regularizations = []
+    if session.get("user_role") in ("Supervisor", "Manager"):
+        cursor.execute("""
+            SELECT u.id AS emp_id, u.first_name, u.last_name, u.role, u.department, u.supervisor_id,
+                   CONCAT(sup.first_name, ' ', sup.last_name) AS supervisor_name,
+                   a.work_date,
+                   MIN(a.check_in) AS first_in,
+                   MAX(a.check_out) AS last_out,
+                   COALESCE(SUM(a.duration_seconds), 0) AS total_secs,
+                   SUM(CASE WHEN a.check_out IS NULL THEN 1 ELSE 0 END) AS open_cnt,
+                   MAX(CASE WHEN a.check_out IS NULL THEN a.check_in ELSE NULL END) AS active_in
+            FROM attendance a
+            JOIN users u ON a.user_id = u.id
+            LEFT JOIN users sup ON u.supervisor_id = sup.id
+            GROUP BY u.id, a.work_date
+            ORDER BY a.work_date DESC, first_in DESC
+            LIMIT 100
+        """)
+        for ar in cursor.fetchall():
+            tot_s = int(ar["total_secs"])
+            is_open = (ar["open_cnt"] or 0) > 0 and ar["work_date"] == today and ar["active_in"]
+            if is_open:
+                tot_s += max(0, int((now_dt - ar["active_in"]).total_seconds()))
+            all_attendance_overview.append({
+                "emp_name": f"{ar['first_name']} {ar['last_name']}",
+                "role": ar["role"],
+                "supervisor_name": ar["supervisor_name"] or "Unassigned",
+                "is_my_report": (ar["supervisor_id"] == session["user_id"]),
+                "work_date": ar["work_date"].strftime("%d-%b-%Y"),
+                "first_in": ar["first_in"].strftime("%I:%M %p") if ar["first_in"] else "-",
+                "last_out": "Active" if is_open else (ar["last_out"].strftime("%I:%M %p") if ar["last_out"] else "-"),
+                "worked_hrs": format_hm(tot_s) + " Hrs",
+                "is_active": bool(is_open)
+            })
+
+        cursor.execute("""
+            SELECT r.*, u.first_name, u.last_name, u.supervisor_id,
+                   CONCAT(sup.first_name, ' ', sup.last_name) AS supervisor_name
+            FROM regularizations r
+            JOIN users u ON r.user_id = u.id
+            LEFT JOIN users sup ON u.supervisor_id = sup.id
+            ORDER BY r.created_at DESC
+            LIMIT 100
+        """)
+        for tr in cursor.fetchall():
+            can_act_sup = (session.get("user_role") == "Supervisor" and tr["supervisor_id"] == session["user_id"] and tr["user_id"] != session["user_id"] and tr["supervisor_status"] == "Pending" and tr["final_status"] == "Pending")
+            can_act_mgr = (session.get("user_role") == "Manager" and tr["user_id"] != session["user_id"] and tr["manager_status"] == "Pending" and tr["final_status"] == "Pending")
+            all_team_regularizations.append({
+                "id": tr["id"],
+                "emp_name": f"{tr['first_name']} {tr['last_name']}",
+                "supervisor_name": tr["supervisor_name"] or "Unassigned",
+                "work_date": tr["work_date"].strftime("%d-%b-%Y"),
+                "check_in": str(tr["check_in"])[:5],
+                "check_out": str(tr["check_out"])[:5],
+                "total_hours": tr["total_hours"],
+                "description": tr["description"] or "-",
+                "supervisor_status": tr["supervisor_status"],
+                "manager_status": tr["manager_status"],
+                "final_status": tr["final_status"],
+                "can_act_sup": can_act_sup,
+                "can_act_mgr": can_act_mgr
+            })
 
     # I. TEAM DEPARTMENT CARDS & DIRECTORY
     cursor.execute("""
         SELECT u.id, u.first_name, u.last_name, u.email, u.mobile, u.role, u.department, u.designation, u.dob, u.profile_photo, u.supervisor_id,
                CONCAT(sup.first_name, ' ', sup.last_name) AS supervisor_name,
                (SELECT COUNT(*) FROM attendance a WHERE a.user_id = u.id AND a.work_date = %s AND a.check_out IS NULL) AS is_in_now,
-               (SELECT COALESCE(SUM(a.duration_seconds), 0) FROM attendance a WHERE a.user_id = u.id AND a.work_date = %s) AS today_secs,
+               (SELECT MAX(a.check_in) FROM attendance a WHERE a.user_id = u.id AND a.work_date = %s AND a.check_out IS NULL) AS open_checkin_dt,
+               (SELECT COALESCE(SUM(a.duration_seconds), 0) FROM attendance a WHERE a.user_id = u.id AND a.work_date = %s AND a.check_out IS NOT NULL) AS today_secs,
                (SELECT COUNT(*) FROM leave_requests l WHERE l.user_id = u.id AND l.status IN ('Approved', 'Auto-Approved') AND %s BETWEEN l.start_date AND l.end_date) AS is_on_leave
         FROM users u
         LEFT JOIN users sup ON u.supervisor_id = sup.id
         ORDER BY u.first_name ASC
-    """, (today, today, today))
+    """, (today, today, today, today))
     all_users_rows = cursor.fetchall()
 
     dept_groups = {}
@@ -783,6 +868,9 @@ def dashboard():
         dept = m["department"] or "Product Engineering"
         emp_code = f"BT{m['id']:04d}"
 
+        m_today_secs = int(m["today_secs"] or 0)
+        if is_active and m.get("open_checkin_dt"):
+            m_today_secs += max(0, int((now_dt - m["open_checkin_dt"]).total_seconds()))
         card_member = {
             "id": m["id"], "emp_code": emp_code,
             "name": f"{m['first_name']} {m['last_name']}",
@@ -791,8 +879,11 @@ def dashboard():
             "role": m["role"], "department": dept, "designation": desig,
             "dept_status": dept_status, "dept_cls": dept_cls,
             "is_active": is_active,
+            "today_worked": format_hm(m_today_secs) + " Hrs",
+            "supervisor_id": m["supervisor_id"],
             "supervisor_name": m["supervisor_name"] or "Unassigned",
             "is_my_team": (m["supervisor_id"] == session["user_id"]),
+            "is_other_team": (m["supervisor_id"] is not None and m["supervisor_id"] != session["user_id"]),
             "att_status": "Company Holiday" if is_company_holiday_today else ("Active" if is_active else ("On Leave" if is_leave else "Away")),
             "att_class": "att-in" if is_active else "att-none"
         }
@@ -837,20 +928,37 @@ def dashboard():
                 })
 
     pending_approvals = []
-    if session.get("user_role") in ("Supervisor", "Manager"):
+    if session.get("user_role") == "Supervisor":
+        # Strictly ONLY pending leaves of employees directly reporting to THIS supervisor
         cursor.execute("""
             SELECT l.id, u.first_name, u.last_name, l.leave_type, l.start_date, l.end_date, l.total_days, l.reason
             FROM leave_requests l JOIN users u ON l.user_id = u.id
-            WHERE l.status = 'Pending' ORDER BY l.created_at ASC
-        """)
-        for row in cursor.fetchall():
-            pending_approvals.append({
-                "id": row["id"], "emp_name": f"{row['first_name']} {row['last_name']}",
-                "leave_type": row["leave_type"],
-                "dates": row["start_date"].strftime("%d-%b-%Y") if row["start_date"] == row["end_date"]
-                         else f"{row['start_date'].strftime('%d-%b-%Y')} to {row['end_date'].strftime('%d-%b-%Y')}",
-                "days": f"{float(row['total_days']):g} day(s)", "reason": row["reason"] or "No reason provided"
-            })
+            WHERE l.status = 'Pending'
+              AND u.supervisor_id = %s
+              AND l.user_id != %s
+            ORDER BY l.created_at ASC
+        """, (session["user_id"], session["user_id"]))
+        leave_rows_q = cursor.fetchall()
+    elif session.get("user_role") == "Manager":
+        cursor.execute("""
+            SELECT l.id, u.first_name, u.last_name, l.leave_type, l.start_date, l.end_date, l.total_days, l.reason
+            FROM leave_requests l JOIN users u ON l.user_id = u.id
+            WHERE l.status = 'Pending'
+              AND l.user_id != %s
+            ORDER BY l.created_at ASC
+        """, (session["user_id"],))
+        leave_rows_q = cursor.fetchall()
+    else:
+        leave_rows_q = []
+
+    for row in leave_rows_q:
+        pending_approvals.append({
+            "id": row["id"], "emp_name": f"{row['first_name']} {row['last_name']}",
+            "leave_type": row["leave_type"],
+            "dates": row["start_date"].strftime("%d-%b-%Y") if row["start_date"] == row["end_date"]
+                     else f"{row['start_date'].strftime('%d-%b-%Y')} to {row['end_date'].strftime('%d-%b-%Y')}",
+            "days": f"{float(row['total_days']):g} day(s)", "reason": row["reason"] or "No reason provided"
+        })
 
     cursor.close()
     conn.close()
@@ -862,7 +970,7 @@ def dashboard():
         selected_year=selected_year, current_year=today.year, week_offset=week_offset,
         today_iso=today.strftime("%Y-%m-%d"), month_end_iso=month_end_iso,
         is_on_leave_today=is_on_leave_today, today_off_label=today_off_label,
-        prev_secs=prev_secs, active_checkin=active_checkin_iso,
+        prev_secs=prev_secs, active_elapsed_secs=active_elapsed_secs, is_checked_in=is_checked_in, active_checkin=active_checkin_iso,
         week_days=week_days, week_range=week_range, att_summary=att_summary,
         att_calendar_events=att_calendar_events,
         blocked_reg_dates=blocked_reg_dates,
@@ -873,6 +981,7 @@ def dashboard():
         holidays_table=holidays_table, calendar_events=calendar_events,
         leave_requests_list=leave_requests_list,
         my_regularizations=my_regularizations, pending_regularizations=pending_regularizations,
+        all_attendance_overview=all_attendance_overview, all_team_regularizations=all_team_regularizations,
         reporting_supervisor=reporting_supervisor, peer_team_members=peer_team_members,
         pending_approvals=pending_approvals, my_team=my_team, all_employees=all_employees,
         dept_groups=dept_groups, total_dept_members=len(all_users_rows),
@@ -985,11 +1094,12 @@ def request_regularization():
         diff_secs = max(0, int((t2 - t1).total_seconds()))
         total_hours = format_hm(diff_secs)
 
+        init_sup_status = "Approved" if session.get("user_role") in ("Supervisor", "Manager") else "Pending"
         cursor.execute(
             """INSERT INTO regularizations
                (user_id, work_date, check_in, check_out, total_hours, description, attachment_name, supervisor_status, manager_status, final_status)
-               VALUES (%s, %s, %s, %s, %s, %s, NULL, 'Pending', 'Pending', 'Pending')""",
-            (session["user_id"], d_str, cin, cout, total_hours, desc.strip())
+               VALUES (%s, %s, %s, %s, %s, %s, NULL, %s, 'Pending', 'Pending')""",
+            (session["user_id"], d_str, cin, cout, total_hours, desc.strip(), init_sup_status)
         )
         inserted += 1
 
@@ -1030,10 +1140,15 @@ def regularization_action(reg_id, level, action):
         conn.close()
         return "Regularization not found", 404
 
-    if level == "supervisor" and reg["supervisor_id"] not in (None, session["user_id"]):
+    if reg["user_id"] == session["user_id"]:
         cursor.close()
         conn.close()
-        return "Access Denied: This employee reports to another supervisor.", 403
+        return "Access Denied: You cannot approve or reject your own regularization request.", 403
+
+    if level == "supervisor" and reg["supervisor_id"] != session["user_id"]:
+        cursor.close()
+        conn.close()
+        return "Access Denied: Only this employee's reporting supervisor can approve or reject this request.", 403
 
     col = "supervisor_status" if level == "supervisor" else "manager_status"
     cursor.execute(f"UPDATE regularizations SET {col} = %s WHERE id = %s", (action, reg_id))
@@ -1074,7 +1189,7 @@ def assign_employee(emp_id):
         return "Access Denied", 403
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("UPDATE users SET supervisor_id = %s WHERE id = %s AND role = 'Employee'", (session["user_id"], emp_id))
+    cursor.execute("UPDATE users SET supervisor_id = %s WHERE id = %s AND role = 'Employee' AND supervisor_id IS NULL", (session["user_id"], emp_id))
     conn.commit()
     cursor.close()
     conn.close()
@@ -1483,9 +1598,42 @@ def calendar_sync():
     ics.append("END:VCALENDAR")
     return Response("\r\n".join(ics), mimetype="text/calendar", headers={"Content-Disposition": "attachment; filename=Basileus_Calendar_Sync.ics"})
 
-# 8. CHECK-IN & CHECK-OUT
+# 8. CHECK-IN & CHECK-OUT (Per-Employee Server-Calculated Elapsed Seconds)
 @app.route("/checkin", methods=["POST"])
 def checkin():
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    now = now_ist()
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute(
+        "SELECT COALESCE(SUM(duration_seconds), 0) AS prev_secs FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NOT NULL",
+        (session["user_id"], now.date())
+    )
+    prev_secs = int(cursor.fetchone()["prev_secs"])
+
+    cursor.execute(
+        "SELECT id, check_in FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NULL ORDER BY id DESC LIMIT 1",
+        (session["user_id"], now.date())
+    )
+    existing = cursor.fetchone()
+    if existing:
+        elapsed_secs = max(0, int((now - existing["check_in"]).total_seconds()))
+        cursor.close()
+        conn.close()
+        return jsonify({"status": "checked_in", "check_in": iso_ist(existing["check_in"]), "base_secs": prev_secs, "elapsed_secs": elapsed_secs})
+
+    cursor.execute(
+        "INSERT INTO attendance (user_id, work_date, check_in, duration_seconds) VALUES (%s, %s, %s, 0)",
+        (session["user_id"], now.date(), now)
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return jsonify({"status": "checked_in", "check_in": iso_ist(now), "base_secs": prev_secs, "elapsed_secs": 0})
+
+@app.route("/checkout", methods=["POST"])
+def checkout():
     if "user_id" not in session:
         return jsonify({"error": "Unauthorized"}), 401
     now = now_ist()
@@ -1495,34 +1643,24 @@ def checkin():
         "SELECT id, check_in FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NULL ORDER BY id DESC LIMIT 1",
         (session["user_id"], now.date())
     )
-    existing = cursor.fetchone()
-    if existing:
-        cursor.close()
-        conn.close()
-        return jsonify({"status": "checked_in", "check_in": iso_ist(existing["check_in"])})
-    cursor.execute("INSERT INTO attendance (user_id, work_date, check_in) VALUES (%s, %s, %s)", (session["user_id"], now.date(), now))
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return jsonify({"status": "checked_in", "check_in": iso_ist(now)})
-
-@app.route("/checkout", methods=["POST"])
-def checkout():
-    if "user_id" not in session:
-        return jsonify({"error": "Unauthorized"}), 401
-    now = now_ist()
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT id, check_in FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NULL ORDER BY id DESC LIMIT 1", (session["user_id"], now.date()))
     record = cursor.fetchone()
     if not record:
+        cursor.execute(
+            "SELECT COALESCE(SUM(duration_seconds), 0) AS total_today FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NOT NULL",
+            (session["user_id"], now.date())
+        )
+        total_today = int(cursor.fetchone()["total_today"])
         cursor.close()
         conn.close()
-        return jsonify({"error": "No active check-in found"}), 400
+        return jsonify({"status": "checked_out", "total_today_secs": total_today})
+
     elapsed_secs = max(0, int((now - record["check_in"]).total_seconds()))
     cursor.execute("UPDATE attendance SET check_out = %s, duration_seconds = %s WHERE id = %s", (now, elapsed_secs, record["id"]))
     conn.commit()
-    cursor.execute("SELECT COALESCE(SUM(duration_seconds), 0) AS total_today FROM attendance WHERE user_id = %s AND work_date = %s", (session["user_id"], now.date()))
+    cursor.execute(
+        "SELECT COALESCE(SUM(duration_seconds), 0) AS total_today FROM attendance WHERE user_id = %s AND work_date = %s AND check_out IS NOT NULL",
+        (session["user_id"], now.date())
+    )
     total_today = int(cursor.fetchone()["total_today"])
     cursor.close()
     conn.close()
@@ -1649,12 +1787,32 @@ def cancel_leave(leave_id):
 
 @app.route("/leave_action/<int:leave_id>/<action>", methods=["POST"])
 def leave_action(leave_id, action):
-    if "user_id" not in session or session.get("user_role") not in ("Supervisor", "Manager"):
+    user_role = session.get("user_role")
+    if "user_id" not in session or user_role not in ("Supervisor", "Manager"):
         return "Access Denied", 403
     if action not in ("Approved", "Rejected"):
         return "Invalid action", 400
     conn = get_db_connection()
-    cursor = conn.cursor()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("""
+        SELECT l.id, l.user_id, l.status, u.supervisor_id
+        FROM leave_requests l JOIN users u ON l.user_id = u.id
+        WHERE l.id = %s
+    """, (leave_id,))
+    lv = cursor.fetchone()
+    if not lv:
+        cursor.close()
+        conn.close()
+        return "Leave request not found", 404
+    if lv["user_id"] == session["user_id"]:
+        cursor.close()
+        conn.close()
+        return "Access Denied: You cannot approve or reject your own leave request.", 403
+    if user_role == "Supervisor" and lv["supervisor_id"] != session["user_id"]:
+        cursor.close()
+        conn.close()
+        return "Access Denied: Only this employee's reporting supervisor can approve or reject this leave request.", 403
+
     cursor.execute("UPDATE leave_requests SET status = %s WHERE id = %s AND status = 'Pending'", (action, leave_id))
     conn.commit()
     cursor.close()
